@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == 'fr' %}Mentions légales — Pay With Prompt{% else %}Legal notice — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if lang == 'fr' %}Éditeur, contact et nature du service Pay With Prompt.{% else %}Publisher, contact, and what the Pay With Prompt service is.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Tinab</p>
+    <h1>{% if lang == 'fr' %}Mentions légales{% else %}Legal notice{% endif %}</h1>
+    <p class="lead">{% if lang == 'fr' %}Pay With Prompt est un service Tinab. Ce n’est pas un établissement de paiement.{% else %}Pay With Prompt is a Tinab service. It is not a payment institution.{% endif %}</p>
+  </div>
+</section>
+<section>
+  <div class="wrap prose">
+    <h2>{% if lang == 'fr' %}Éditeur{% else %}Publisher{% endif %}</h2>
+    {% if lang == 'fr' %}
+    <p>Tinab, pour le service Pay With Prompt, site <a href="https://paywithprompt.com/">https://paywithprompt.com/</a>. La version française est sous <a href="/fr">/fr</a>.</p>
+    <p>Contact : <a href="mailto:{{ contact }}">{{ contact }}</a>. La marque Tinab est sur <a href="https://tinab.tech/">https://tinab.tech/</a>. Cloudhil est sur <a href="https://cloudhil.tech/">https://cloudhil.tech/</a>. Pay With Prompt est sur <a href="https://paywithprompt.com/">https://paywithprompt.com/</a>.</p>
+    <h2>Service</h2>
+    <p>{{ legal }}</p>
+    <p>Les règles d’usage sont dans les <a href="{{ terms_path }}">conditions</a>. Le traitement des données est décrit dans la <a href="{{ privacy_path }}">confidentialité</a>.</p>
+    {% else %}
+    <p>Tinab, for the Pay With Prompt service, site <a href="https://paywithprompt.com/">https://paywithprompt.com/</a>. The French version is under <a href="/fr">/fr</a>.</p>
+    <p>Contact: <a href="mailto:{{ contact }}">{{ contact }}</a>. The Tinab brand is at <a href="https://tinab.tech/">https://tinab.tech/</a>. Cloudhil is at <a href="https://cloudhil.tech/">https://cloudhil.tech/</a>. Pay With Prompt is at <a href="https://paywithprompt.com/">https://paywithprompt.com/</a>.</p>
+    <h2>Service</h2>
+    <p>{{ legal }}</p>
+    <p>The rules of use are in the <a href="{{ terms_path }}">terms</a>. How data is handled is described in the <a href="{{ privacy_path }}">privacy</a> page.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

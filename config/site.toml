@@ -1,0 +1,17 @@
+# Public name of the service. Read at startup (PWP_CANONICAL overrides `canonical`).
+# `canonical`: the address the service advertises (links, og:url, curl examples, llms.txt...).
+# `aliases`: other names the service answers on; when `canonical` differs from the requested
+# host and that host is an alias, human HTML pages redirect (301) to the canonical name.
+# API, MCP, text files, static files and POST requests are never redirected.
+canonical = "https://paywithprompt.tech"
+aliases = ["https://paywithprompt.com"]
+
+# Stamp has a name of its own. Their routes also stay under the canonical name
+# (/stamp/...): API clients may keep using them.
+# `live = false`: the names are not served yet (DNS, nginx, certificate). Links keep the paths,
+# and a page asked on one of these names redirects to the canonical name.
+# `live = true`: links, receipts and documents use the names, and the pages under /stamp
+# redirect (301) to them. Read at startup.
+[services]
+stamp = "https://stamp.paywithprompt.tech"
+live = true

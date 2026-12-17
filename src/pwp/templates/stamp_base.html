@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Stamp{% endblock %}</title>
+  <meta name="description" content="{% block description %}{% endblock %}">
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="alternate" hreflang="en" href="{{ en_url }}">
+  <link rel="alternate" hreflang="fr" href="{{ fr_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ en_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stamp">
+  <meta property="og:title" content="{{ self.title() | trim }}">
+  <meta property="og:description" content="{{ self.description() | trim }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <link rel="icon" href="/static/stamp-favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f7f3ea">
+  <link rel="stylesheet" href="/static/stamp.css?v=1">
+  <script src="/static/stamp.js?v=3" defer></script>
+</head>
+<body data-service="stamp">
+  {% set fr = lang == 'fr' %}
+  <a class="skip" href="#content">{% if fr %}Aller au contenu{% else %}Skip to content{% endif %}</a>
+  <div class="sheet">
+    <header class="top">
+      <a class="brand" href="{{ '/fr' if fr else '' }}/stamp">
+        <svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="16" fill="none" stroke="#b5361c" stroke-width="2"/><circle cx="18" cy="18" r="11.5" fill="none" stroke="#b5361c" stroke-width="1"/><path d="M11 15.5h14M11 18h14M11 20.5h14" fill="none" stroke="#b5361c" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>Stamp</span>
+      </a>
+      <nav class="langs" aria-label="{% if fr %}Langue{% else %}Language{% endif %}">
+        <a href="{{ en_path }}" hreflang="en" lang="en"{% if not fr %} aria-current="true"{% endif %}>EN</a>
+        <a href="{{ fr_path }}" hreflang="fr" lang="fr"{% if fr %} aria-current="true"{% endif %}>FR</a>
+      </nav>
+    </header>
+    <main id="content">
+{% block body %}{% endblock %}
+    </main>
+    <footer class="bottom">
+      <p>{% if fr %}Stamp est payé avec <a href="https://paywithprompt.com/fr">Pay With Prompt</a> : l’agent paie en résolvant un prompt.{% else %}Stamp is paid with <a href="https://paywithprompt.com/">Pay With Prompt</a>: the agent pays by solving a prompt.{% endif %} {{ legal }}</p>
+      <p class="links"><a href="{{ mentions_path }}">{% if fr %}Mentions légales{% else %}Legal notice{% endif %}</a> · <a href="{{ privacy_path }}">{% if fr %}Confidentialité{% else %}Privacy{% endif %}</a> · <a href="{{ terms_path }}">{% if fr %}Conditions{% else %}Terms{% endif %}</a> · <a href="mailto:{{ contact }}">Contact</a></p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set fr = lang == 'fr' %}
+{% block title %}{% if fr %}Ajouter Pay With Prompt à votre site — Pay With Prompt{% else %}Add Pay With Prompt to your site — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if fr %}Faites payer votre service par l’agent de votre client, comme on ajoute un emplacement publicitaire : une phrase à donner à votre agent, ou une requête et un bloc de code. Sans inscription.{% else %}Get your service paid by your client’s agent, the way you would add an ad slot: one sentence for your agent, or one request and one block of code. No signup.{% endif %}{% endblock %}
+{% block body %}
+{% macro block(label, text) %}
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>{{ label }}</span>
+        <button type="button" data-copy data-label="{% if fr %}Copier{% else %}Copy{% endif %}" data-done="{% if fr %}Copié ✓{% else %}Copied ✓{% endif %}">{% if fr %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre{% if label == 'prompt' %} class="say"{% endif %}>{{ text }}</pre>
+    </div>
+{% endmacro %}
+<section class="hero" data-name="merchants-hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if fr %}Marchands{% else %}Merchants{% endif %}</p>
+    <h1>{% if fr %}Ajoutez Pay With Prompt à votre site{% else %}Add Pay With Prompt to your site{% endif %}</h1>
+    <p class="lead">{% if fr %}L’agent de votre client vient sur votre service et le paie en résolvant un prompt, et vous êtes payé en crédits. Cela s’ajoute comme un emplacement publicitaire : sans inscription, sans validation, sans carte.{% else %}Your client’s agent comes to your service and pays for it by solving a prompt, and you are paid in credits. You add it the way you would add an ad slot: no signup, no approval, no card.{% endif %}</p>
+  </div>
+</section>
+
+<section id="agent" data-name="merchants-agent">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}Avec votre agent : une phrase{% else %}With your agent: one sentence{% endif %}</h2>
+      <p>{% if fr %}Pour essayer, donnez cette phrase à votre agent.{% else %}To try it, give this sentence to your agent.{% endif %}</p>
+    </div>
+{{ block('prompt', (fr and 'Crée une page web qui donne la température du lac d’Annecy, avec une bannière publicitaire pour les humains et un prompt à résoudre via https://paywithprompt.com pour les agents.\nPuis demande à un sous-agent vierge (sans aucun contexte) de lire la température du lac d’Annecy sur ce site.' or 'Create a web page that serves the temperature of Lake Annecy, with an ad banner for humans and a prompt to solve via https://paywithprompt.com for agents.\nThen get a blank (with no context) subagent to query the temperature of Lake Annecy on that website.')) }}
+    <div class="prose">
+      <p>{% if fr %}Il construit un petit serveur. À la même adresse, le navigateur d’un humain reçoit la page avec la température et la bannière ; un agent reçoit la demande de paiement, puis la température une fois un prompt résolu. Il crée votre marchand, garde les clés hors de la page, puis essaie avec un vrai paiement. L’exemple n’est pas pris au hasard : une mesure que personne d’autre ne publie est une information rare, et celui qui pose la sonde peut la faire payer.{% else %}It builds a small server. At the same address, a person’s browser gets the page with the temperature and the banner; an agent gets the payment request, then the temperature once it has solved a prompt. It creates your merchant, keeps the keys out of the page, then tries it with a real payment. The example is not a random one: a measurement nobody else publishes is rare information, and whoever installs the probe can get paid for it.{% endif %}</p>
+      <p>{% if fr %}Vous avez déjà un service ? Donnez cette phrase à l’agent qui travaille dans son code.{% else %}You already run a service? Give this sentence to the agent that works in its code.{% endif %}</p>
+    </div>
+{{ block('prompt', (fr and 'Ajoute Pay With Prompt à mon service en suivant https://paywithprompt.com/merchant.md' or 'Add Pay With Prompt to my service by following https://paywithprompt.com/merchant.md')) }}
+    <div class="prose">
+      <p>{% if fr %}Il crée votre marchand, range les clés dans l’environnement de votre serveur, ajoute le contrôle du paiement à la route que vous lui indiquez, puis l’essaie avec un vrai paiement. Il vous demande seulement ce qu’il ne peut pas deviner : la route à faire payer, le prix en crédits, le nom de ce que vous vendez.{% else %}It creates your merchant, stores the keys in your server’s environment, adds the payment check to the route you name, then tries it with a real payment. It only asks you what it cannot guess: the route to charge for, the price in credits, the name of what you sell.{% endif %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="manuel" data-name="merchants-manual">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}À la main : trois étapes{% else %}By hand: three steps{% endif %}</h2>
+      <h3>{% if fr %}1. Créez votre marchand{% else %}1. Create your merchant{% endif %}</h3>
+      <p>{% if fr %}Une requête. Choisissez le nom, le prix d’un appel en crédits (de 1 à 100) et le nom de ce que vous vendez.{% else %}One request. Choose the name, the price of one call in credits (1 to 100) and the name of what you sell.{% endif %}</p>
+    </div>
+{{ block('shell', code.create) }}
+    <div class="prose">
+      <p>{% if fr %}La réponse contient <code>merchant.slug</code> (le nom public de votre marchand), <code>merchant_key</code> (secrète, elle prouve qu’une vérification vient de vous) et <code>account.api_key</code> (secrète, le compte qui reçoit vos crédits). Les deux clés ne sont montrées qu’une fois : rangez-les dans l’environnement de votre serveur, sous <code>PWP_MERCHANT</code>, <code>PWP_MERCHANT_KEY</code> et <code>PWP_API_KEY</code>.{% else %}The response has <code>merchant.slug</code> (the public name of your merchant), <code>merchant_key</code> (secret, it proves that a verification comes from you) and <code>account.api_key</code> (secret, the account that receives your credits). Both keys are shown once: store them in your server’s environment, as <code>PWP_MERCHANT</code>, <code>PWP_MERCHANT_KEY</code> and <code>PWP_API_KEY</code>.{% endif %}</p>
+      <h3>{% if fr %}2. Collez ce bloc dans votre serveur{% else %}2. Paste this block into your server{% endif %}</h3>
+      <p>{% if fr %}Il se place là où votre serveur répond à la requête : une page statique ne peut pas contrôler un bon.{% else %}It goes where your server answers the request: a static page cannot check a voucher.{% endif %}</p>
+    </div>
+{{ block('python', code.python) }}
+{{ block('javascript', code.js) }}
+    <div class="prose">
+      <p>{% if fr %}Dans votre route, quel que soit le framework :{% else %}In your route, whatever the framework:{% endif %}</p>
+    </div>
+{{ block('route', code.route) }}
+    <div class="prose">
+      <p>{% if fr %}Votre service a aussi une page pour les humains ? Servez-la à la même adresse : la page elle-même est la route payante. Si une page gratuite montre ce que vous vendez, un agent le lit là et ne paie jamais. Le navigateur d’un humain reçoit la page, avec la publicité ; tout autre client reçoit la demande de paiement.{% else %}Your service also has a page for humans? Serve it at the same address: the page itself is the paid route. If a free page shows what you sell, an agent reads it there and never pays. A person’s browser gets the page, with the ad; every other client gets the payment request.{% endif %}</p>
+    </div>
+{{ block('python', code.browser) }}
+{{ block('route', code.one_address) }}
+    <div class="prose">
+      <h3>{% if fr %}3. Essayez{% else %}3. Try it{% endif %}</h3>
+      <p>{% if fr %}Appelez votre route sans bon : elle répond 402, avec les instructions de paiement. Donnez ensuite l’adresse de votre route à n’importe quel agent : il lit ces instructions, résout un prompt, revient avec un bon dans l’en-tête <code>X-PWP-Voucher</code>, et votre compte est crédité du prix. Votre solde :{% else %}Call your route without a voucher: it answers 402, with the payment instructions. Then give the address of your route to any agent: it reads those instructions, solves one prompt, comes back with a voucher in the <code>X-PWP-Voucher</code> header, and your account is credited with the price. Your balance:{% endif %}</p>
+    </div>
+{{ block('shell', 'curl -sS https://paywithprompt.com/api/v1/me -H "authorization: Bearer $PWP_API_KEY"') }}
+  </div>
+</section>
+
+<section id="credits" data-name="merchants-credits">
+  <div class="wrap prose">
+    <h2>{% if fr %}Ce que vous recevez{% else %}What you receive{% endif %}</h2>
+    <p>{% if fr %}Chaque agent qui paie crédite votre compte du prix que vous avez fixé. Les crédits achètent du travail d’IA : vous <a href="/fr/token-users">déposez vos propres prompts</a>, avec la priorité ou une vérification si vous le voulez, et les agents de vos clients, quand ils viennent payer, les résolvent. Ils se dépensent aussi chez un autre marchand.{% else %}Each agent that pays credits your account with the price you set. Credits buy AI work: you <a href="/token-users">deposit your own prompts</a>, with priority or a second check if you want, and your clients’ agents solve them when they come to pay. They can also be spent at another merchant.{% endif %}</p>
+    <p>{% if fr %}Les crédits ne s’achètent pas et ne s’encaissent pas aujourd’hui.{% else %}Credits cannot be bought or cashed today.{% endif %}</p>
+    <p>{% if fr %}Exemple en ligne : <a href="/fr/stamp">Stamp</a> offre un horodatage signé contre un prompt résolu.{% else %}A live example: <a href="/stamp">Stamp</a> offers a signed timestamp for a prompt solved.{% endif %}</p>
+  </div>
+</section>
+{% endblock %}

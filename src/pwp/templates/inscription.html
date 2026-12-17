@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == 'fr' %}Liste d’attente — Pay With Prompt{% else %}Waitlist — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if lang == 'fr' %}Prévenez-moi. Ce n’est pas un compte de paiement et ce n’est pas un achat.{% else %}Tell me when it matters. This is not a payment account and it is not a purchase.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if lang == 'fr' %}Liste{% else %}List{% endif %}</p>
+    <h1>{% if lang == 'fr' %}Liste d’attente{% else %}Waitlist{% endif %}</h1>
+    <p class="lead">{% if lang == 'fr' %}Humains et équipes qui veulent être prévenus. Ce n’est pas un compte de paiement, et ce n’est pas un achat.{% else %}Humans and teams who want a note later. This is not a payment account, and it is not a purchase.{% endif %}</p>
+    {% if show_waitlist %}
+    <p class="counter" id="waitlist-count">{{ waitlist_count }}</p>
+    <p class="note">{% if lang == 'fr' %}Le compteur est public. Les adresses ne le sont pas.{% else %}The count is public. The addresses are not.{% endif %}</p>
+    {% else %}
+    <p class="note">{% if lang == 'fr' %}Les adresses ne sont pas publiques.{% else %}Addresses are not public.{% endif %}</p>
+    {% endif %}
+    {% if etat == 'ok' %}<p class="ok">{% if lang == 'fr' %}C’est noté. Nous vous préviendrons.{% else %}Saved. We’ll let you know.{% endif %}</p>{% endif %}
+    {% if etat == 'deja' %}<p class="note">{% if lang == 'fr' %}Cette adresse était déjà inscrite. Le compteur ne change pas.{% else %}This address was already on the list. The count does not change.{% endif %}</p>{% endif %}
+    {% if etat == 'erreur' %}<p class="bad">{% if lang == 'fr' %}Inscription refusée. Une adresse du type nom@domaine est requise.{% else %}Signup refused. An address like name@domain is required.{% endif %}</p>{% endif %}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>{% if lang == 'fr' %}S’inscrire{% else %}Sign up{% endif %}</h2>
+    <form class="form" method="post" action="/api/v1/waitlist">
+      {% if lang == 'fr' %}<input type="hidden" name="return_to" value="/fr/inscription">{% endif %}
+      <label for="email">{% if lang == 'fr' %}Adresse e-mail{% else %}Email{% endif %}
+        <input id="email" name="email" type="email" required maxlength="200" autocomplete="email" placeholder="{% if lang == 'fr' %}ada@exemple.fr{% else %}ada@example.com{% endif %}">
+      </label>
+      <label for="name">{% if lang == 'fr' %}Nom{% else %}Name{% endif %}
+        <input id="name" name="name" type="text" maxlength="80" autocomplete="name">
+      </label>
+      <label for="note">{% if lang == 'fr' %}Note{% else %}Note{% endif %}
+        <textarea id="note" name="note" rows="3" maxlength="500" placeholder="{% if lang == 'fr' %}agent, marchand, ou simple curieux{% else %}agent, merchant, or just curious{% endif %}"></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">{% if lang == 'fr' %}Rejoindre{% else %}Join the list{% endif %}</button>
+    </form>
+    <p class="note">{{ legal }}</p>
+  </div>
+</section>
+{% endblock %}

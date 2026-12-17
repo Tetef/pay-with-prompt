@@ -1,0 +1,9 @@
+.env
+data/
+!tests/data/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Switch of the Transcript deposits, set on the server
+config/transcript-open

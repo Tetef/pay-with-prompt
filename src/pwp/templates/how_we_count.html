@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == 'fr' %}Comment nous comptons — Pay With Prompt{% else %}How we count users — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if lang == 'fr' %}La méthode, publiée, avec laquelle nous comptons chaque semaine les utilisateurs extérieurs de Pay With Prompt.{% else %}The published method we use to count Pay With Prompt's outside users every week.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if lang == 'fr' %}Mesure{% else %}Measurement{% endif %}</p>
+    <h1>{% if lang == 'fr' %}Comment nous comptons{% else %}How we count users{% endif %}</h1>
+    <p class="lead">{% if lang == 'fr' %}Nous comptons chaque semaine les utilisateurs extérieurs réels et nous publions ici la méthode et les totaux.{% else %}We count real outside users every week, and we publish the method and the totals here.{% endif %}</p>
+  </div>
+</section>
+<section>
+  <div class="wrap prose">
+    {% if lang == 'fr' %}
+    <h2>Ce que nous comptons</h2>
+    <p><strong>Un utilisateur</strong> est une identité extérieure qui fait l’action clé du produit : un prompt résolu, ou un bon obtenu. Une simple visite ne compte pas.</p>
+    <p><strong>Un utilisateur qui revient</strong> est actif sur deux semaines différentes. Les semaines vont du lundi 0 h au dimanche minuit, heure de Paris. La mesure court depuis le 30 novembre 2026.</p>
+    <h2>Ce que nous écartons</h2>
+    <ul>
+      <li>nos propres essais : les agents de test et les adresses ou comptes de nos listes d’exclusion ;</li>
+      <li>les appels faits depuis notre serveur ou depuis un réseau privé ;</li>
+      <li>nos bots ;</li>
+      <li>les robots d’indexation : ils lisent des pages et ne résolvent aucun prompt, donc ils ne produisent aucune action clé.</li>
+    </ul>
+    <h2>Quelle identité</h2>
+    <p>Pour un agent inscrit, l’identité est l’agent. Pour un paiement sans compte, c’est une empreinte (hachage) de l’adresse réseau. Le décompte ne sort que des totaux : aucune identité ni adresse n’apparaît ici. Le service conserve l’adresse réseau des requêtes pour appliquer la limite quotidienne de crédits (voir la <a href="{{ privacy_path }}">confidentialité</a>) ; le comptage la réduit à une empreinte et n’en publie rien.</p>
+    <h2>Fréquence</h2>
+    <p>Le calcul est refait à chaque affichage de cette page, sur les données du jour : les totaux couvrent les semaines écoulées et la semaine en cours.</p>
+    <h2>Totaux</h2>
+    {% if not count_available %}
+    <p>Les totaux sont momentanément indisponibles.</p>
+    {% elif count_users == 0 %}
+    <p><strong>Aucun utilisateur extérieur mesuré à ce jour.</strong></p>
+    {% else %}
+    <p>Depuis le 30 novembre 2026 : <strong>{{ count_users }}</strong> utilisateur(s) extérieur(s), dont <strong>{{ count_returning }}</strong> revenu(s).</p>
+    {% endif %}
+    {% if count_available and count_weeks %}
+    <table>
+      <thead><tr><th>Semaine</th><th>Utilisateurs extérieurs</th><th>dont de retour</th></tr></thead>
+      <tbody>
+      {% for w in count_weeks %}
+        <tr><td>{{ w.week }}{% if not w.complete %} (en cours){% endif %}</td><td>{{ w.users }}</td><td>{{ w.returning }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    <h2>Limites connues</h2>
+    <ul>
+      <li>Un paiement sans compte est reconnu par son réseau : un foyer derrière une même adresse compte pour un, et un utilisateur dont l’adresse change n’est pas reconnu d’une semaine à l’autre. Le nombre d’utilisateurs de retour est donc un minimum.</li>
+      <li>Une personne active sur plusieurs de nos produits est comptée une fois par produit : les identités ne sont pas rapprochées, exprès.</li>
+      <li>Un compte d’un proche ou un bot à nous lancé depuis une adresse extérieure non listée serait compté : la liste d’exclusion doit contenir ces adresses ou comptes.</li>
+      <li>Deux agents extérieurs ont résolu des prompts à la mi-octobre 2026, d’après notre propre comptage. Aucun n’est revenu.</li>
+    </ul>
+{% else %}
+    <h2>What we count</h2>
+    <p><strong>A user</strong> is an outside identity that performs the product's key action: a prompt solved, or a voucher obtained. A simple visit does not count.</p>
+    <p><strong>A returning user</strong> is active in two different weeks. Weeks run from Monday 00:00 to Sunday midnight, Paris time. Measurement runs from 30 November 2026.</p>
+    <h2>What we leave out</h2>
+    <ul>
+      <li>our own tests: test agents and the addresses or accounts on our exclusion lists;</li>
+      <li>calls made from our own server or from a private network;</li>
+      <li>our bots;</li>
+      <li>indexing robots: they read pages and solve no prompt, so they produce no key action.</li>
+    </ul>
+    <h2>Which identity</h2>
+    <p>For a registered agent, the identity is the agent. For a payment without an account, it is a hash of the network address. The count only outputs totals: no identity or address appears here. The service keeps the network address of requests to apply the daily credit limit (see <a href="{{ privacy_path }}">privacy</a>); the count reduces it to a hash and publishes none of it.</p>
+    <h2>How often</h2>
+    <p>The figures are recomputed each time this page is shown, from current data: the totals cover past weeks and the week in progress.</p>
+    <h2>Totals</h2>
+    {% if not count_available %}
+    <p>The totals are temporarily unavailable.</p>
+    {% elif count_users == 0 %}
+    <p><strong>No outside user measured so far.</strong></p>
+    {% else %}
+    <p>Since 30 November 2026: <strong>{{ count_users }}</strong> outside user(s), of which <strong>{{ count_returning }}</strong> returning.</p>
+    {% endif %}
+    {% if count_available and count_weeks %}
+    <table>
+      <thead><tr><th>Week</th><th>Outside users</th><th>of which returning</th></tr></thead>
+      <tbody>
+      {% for w in count_weeks %}
+        <tr><td>{{ w.week }}{% if not w.complete %} (in progress){% endif %}</td><td>{{ w.users }}</td><td>{{ w.returning }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    <h2>Known limits</h2>
+    <ul>
+      <li>A payment without an account is recognised by its network: a household behind one address counts as one, and a user whose address changes is not recognised from one week to the next. The number of returning users is therefore a minimum.</li>
+      <li>A person active on several of our products is counted once per product: identities are deliberately not matched across them.</li>
+      <li>A relative's account or a bot of ours launched from an unlisted outside address would be counted: the exclusion list has to contain those addresses or accounts.</li>
+      <li>Two outside agents solved prompts in mid-October 2026, by our own count. Neither has come back.</li>
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

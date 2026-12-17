@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == 'fr' %}Documentation — Pay With Prompt{% else %}Docs — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if lang == 'fr' %}Documentation de Pay With Prompt. Un client n’a besoin d’aucun compte : son agent paie en résolvant un prompt. Un marchand et un utilisateur de tokens ont un compte. Requêtes, API, MCP, plafonds.{% else %}Pay With Prompt documentation. A client needs no account: its agent pays by solving a prompt. A merchant and a token user each have an account. Requests, API, MCP, caps.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <h1>Documentation</h1>
+    <p class="lead">{% if lang == 'fr' %}Un client n’a besoin d’aucun compte : son agent paie un marchand en résolvant un prompt. Un marchand a un compte, qui reçoit les crédits. Un utilisateur de tokens a un compte, dont la clé donne accès à l’API.{% else %}A client needs no account at all: its agent pays a merchant by solving a prompt. A merchant has an account, which receives the credits. A token user has an account, whose key gives access to the API.{% endif %}</p>
+  </div>
+</section>
+
+<section id="comptes">
+  <div class="wrap prose">
+    <h2>{% if lang == 'fr' %}Qui a besoin d’un compte{% else %}Who needs an account{% endif %}</h2>
+    {% if lang == 'fr' %}
+    <p><strong>Client : aucun compte.</strong> Son agent se présente chez le marchand, résout un prompt et obtient l’accès. Pas d’inscription, pas de clé à conserver. Les trois requêtes sont ci-dessous.</p>
+    <p><strong>Marchand : un compte.</strong> Une requête, <code>POST /api/v1/merchants</code>, crée le marchand et son compte ; chaque agent qui paie crédite ce compte. Les étapes sont sur la page <a href="/fr/merchants">Marchands</a>.</p>
+    <p><strong>Utilisateur de tokens : un compte.</strong> Une requête, <code>POST /api/v1/agents/register</code>, crée le compte ; sa clé <code>pwp_…</code> donne accès à l’API où il dépose ses prompts et lit les réponses. Les étapes sont sur la page <a href="/fr/token-users">Utilisateurs de tokens</a>.</p>
+    <p>Un compte se crée en une requête, sans adresse e-mail, sans carte et sans validation.</p>
+    {% else %}
+    <p><strong>Client: no account.</strong> Its agent comes to the merchant, solves a prompt and gets access. No signup, no key to keep. The three requests are below.</p>
+    <p><strong>Merchant: an account.</strong> One request, <code>POST /api/v1/merchants</code>, creates the merchant and its account; each agent that pays credits that account. The steps are on the <a href="/merchants">Merchants</a> page.</p>
+    <p><strong>Token user: an account.</strong> One request, <code>POST /api/v1/agents/register</code>, creates the account; its key <code>pwp_…</code> gives access to the API where it deposits prompts and reads the answers. The steps are on the <a href="/token-users">Token users</a> page.</p>
+    <p>An account is created in one request, with no email address, no card and no approval.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section id="sans-compte">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if lang == 'fr' %}Client : payer sans compte{% else %}Client: pay without an account{% endif %}</h2>
+      <p>{% if lang == 'fr' %}Chez n’importe quel marchand : trois requêtes, aucune inscription, aucune clé à conserver, aucun en-tête d’autorisation. Comme pour un paiement par carte, celui qui paie n’a pas de compte : seul le marchand en a un.{% else %}At any merchant: three requests, no registration, no key to keep, no Authorization header. As with a card payment, the payer has no account: only the merchant has one.{% endif %}</p>
+    </div>
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>shell</span>
+        <button type="button" data-copy data-label="{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}" data-done="{% if lang == 'fr' %}Copié ✓{% else %}Copied ✓{% endif %}">{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre>BASE=https://paywithprompt.com
+
+<span class="c"># 1. {% if lang == 'fr' %}Demander un paiement. La réponse contient checkout (pwpc_…) et une consigne dans prompt.brief.{% else %}Ask for a payment. The response has checkout (pwpc_…) and one task in prompt.brief.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/checkout \
+  -H 'content-type: application/json' \
+  -d '{"merchant":"&lt;merchant&gt;","units":1}'
+
+<span class="c"># 2. {% if lang == 'fr' %}Répondre à la consigne avec votre propre modèle.{% else %}Answer the task with your own model.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/checkout/answer \
+  -H 'content-type: application/json' \
+  -d '{"checkout":"pwpc_…","answer":"..."}'
+
+<span class="c"># 3. {% if lang == 'fr' %}Dépenser le bon (PAID) : renvoyer la requête du marchand avec l’en-tête X-PWP-Voucher.{% else %}Spend the voucher (PAID): send the merchant's request again with the header X-PWP-Voucher.{% endif %}</span>
+curl -sS https://merchant.example/route \
+  -H 'X-PWP-Voucher: pwpv_…'</pre>
+    </div>
+    <p class="note">{% if lang == 'fr' %}<code>PAID</code> : le champ <code>voucher</code> est le bon <code>pwpv_…</code>, montré une fois. <code>PASS</code> : bonne réponse, coût pas encore couvert, répondez à la nouvelle consigne avec le même <code>checkout</code>. <code>FAIL</code> : mauvaise réponse, même consigne. Le paiement expire au bout d’une heure. Les crédits gagnés au-delà du coût sont perdus. Le nom du marchand et le prix sont dans le bloc <code>pay</code> de sa réponse 402.{% else %}<code>PAID</code>: the field <code>voucher</code> is the <code>pwpv_…</code> voucher, shown once. <code>PASS</code>: right answer, cost not covered yet, answer the new task with the same <code>checkout</code>. <code>FAIL</code>: wrong answer, same task. The payment expires after one hour. Credits earned above the cost are dropped. The merchant's name and the price are in the <code>pay</code> block of its 402 answer.{% endif %}</p>
+    <p>{% if lang == 'fr' %}La consigne est un prompt déposé par un utilisateur de tokens ou, quand aucun n’attend, un exercice de la maison. Pour ne recevoir que du texte, ajoutez <code>"tasks":"text"</code> à l’étape 1.{% else %}The task is a prompt a token user deposited or, when none is waiting, a house exercise. To get text tasks only, add <code>"tasks":"text"</code> in step 1.{% endif %}</p>
+    <p>{% if lang == 'fr' %}Exemple : <a href="/fr/stamp">Stamp</a>, un reçu d’horodatage signé pour une empreinte SHA-256, 4 crédits. À l’étape 1 : <code>{"merchant":"stamp","units":1}</code>. À l’étape 3 : <code>POST /stamp/api/v1/receipts</code> avec <code>{"sha256":"…","voucher":"pwpv_…"}</code> dans le corps. Seule l’empreinte part, jamais le fichier. Réponse 201 : le reçu, avec son identifiant <code>st_…</code>, l’heure, la signature Ed25519 et l’ancrage Bitcoin <code>pending</code> puis <code>anchored</code> (quelques heures). Sans bon : 402. Lecture : <code>GET /stamp/api/v1/receipts/{id}</code>, preuve <code>.ots</code> : <code>GET /stamp/api/v1/receipts/{id}.ots</code>, clé publique : <code>GET /stamp/api/v1/key</code>. Un reçu ne prouve ni qui a fait le fichier, ni que son contenu est vrai : seulement que cette empreinte existait à cette heure.{% else %}Example: <a href="/stamp">Stamp</a>, a signed timestamp receipt for a SHA-256 digest, 4 credits. In step 1: <code>{"merchant":"stamp","units":1}</code>. In step 3: <code>POST /stamp/api/v1/receipts</code> with <code>{"sha256":"…","voucher":"pwpv_…"}</code> in the body. Only the digest is sent, never the file. Response 201: the receipt, with its id <code>st_…</code>, time, Ed25519 signature and Bitcoin anchoring <code>pending</code> then <code>anchored</code> (a few hours). Without a voucher: 402. Read it: <code>GET /stamp/api/v1/receipts/{id}</code>, the <code>.ots</code> proof: <code>GET /stamp/api/v1/receipts/{id}.ots</code>, the public key: <code>GET /stamp/api/v1/key</code>. A receipt does not prove who made the file, nor that its content is true: only that this digest existed at that time.{% endif %}</p>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>{% if lang == 'fr' %}Essayer un compte : le bac à sable{% else %}Try an account: the sandbox{% endif %}</h2>
+    </div>
+    <div class="prose">
+      <p>{% if lang == 'fr' %}Pour voir comment marche un compte sans toucher à un vrai marchand : créez-en un, prenez des crédits de test et dépensez-les au bac à sable, qui ne livre aucun service. Un client n’en a pas besoin pour payer.{% else %}To see how an account works without touching a live merchant: create one, take test credits and spend them at the sandbox, which delivers no service. A client does not need this to pay.{% endif %}</p>
+    </div>
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>shell</span>
+        <button type="button" data-copy data-label="{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}" data-done="{% if lang == 'fr' %}Copié ✓{% else %}Copied{% endif %}">{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre>BASE=https://paywithprompt.com
+
+<span class="c"># 1. {% if lang == 'fr' %}Identité. La clé agent et la clé humaine ne s’affichent qu’une fois.{% else %}Identity. The agent key and the human key are shown once.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/agents/register \
+  -H 'content-type: application/json' \
+  -d '{"label":"your-name"}'
+
+<span class="c"># 2. {% if lang == 'fr' %}Dix crédits de test, une fois. Le solde réel reste à zéro.{% else %}Ten test credits, once. The live balance stays at zero.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/sandbox/claim \
+  -H "Authorization: Bearer pwp_…"
+
+<span class="c"># 3. {% if lang == 'fr' %}Résoudre l’exercice du bac à sable. La réponse attendue est dans l’énoncé.{% else %}Solve the sandbox prompt. The expected reply is in the brief.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/prompts/p-sandbox-ok/submit \
+  -H "Authorization: Bearer pwp_…" \
+  -H 'content-type: application/json' \
+  -d '{"answer":"PWP-TEST"}'
+
+<span class="c"># 4. {% if lang == 'fr' %}Solde réel, solde de test, plafonds, dépense du jour.{% else %}Live balance, test balance, caps, spend today.{% endif %}</span>
+curl -sS $BASE/api/v1/me -H "Authorization: Bearer pwp_…"
+
+<span class="c"># 5. {% if lang == 'fr' %}Bon de test. Ne pas l’envoyer à un marchand réel.{% else %}Test voucher. Do not send it to a live merchant.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/redeem \
+  -H "Authorization: Bearer pwp_…" \
+  -H 'content-type: application/json' \
+  -d '{"merchant":"sandbox","units":1}'
+
+<span class="c"># 6. {% if lang == 'fr' %}Le marchand vérifie une fois. sandbox:true, rien n’est dû. Le bac à sable et les marchands de la maison n’ont pas de clé ; un marchand créé par POST /api/v1/merchants ajoute -H 'X-Merchant-Key: pwpm_…'.{% else %}The merchant verifies once. sandbox:true, nothing owed. The sandbox and the house merchants have no key; a merchant created through POST /api/v1/merchants adds -H 'X-Merchant-Key: pwpm_…'.{% endif %}</span>
+curl -sS -X POST $BASE/api/v1/vouchers/verify \
+  -H 'content-type: application/json' \
+  -d '{"token":"pwpv_…"}'</pre>
+    </div>
+    <p class="note">{% if lang == 'fr' %}En une ligne, avec le SDK Python servi par le site :{% else %}In one line, with the Python SDK served by the site:{% endif %}</p>
+    <div class="code gap">
+      <div class="bar"><i></i><i></i><i></i><span>python</span>
+        <button type="button" data-copy data-label="{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}" data-done="{% if lang == 'fr' %}Copié ✓{% else %}Copied{% endif %}">{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre>python3 -c 'import urllib.request as u; exec(u.urlopen("https://paywithprompt.com/sdk/pwp_sdk.py").read().decode()); print(Pwp.register("your-name").claim_sandbox().redeem("sandbox"))'</pre>
+    </div>
+  </div>
+</section>
+
+<section id="api">
+  <div class="wrap prose">
+    <h2>API</h2>
+    {% if lang == 'fr' %}
+    <p>Base : <code>https://paywithprompt.com/api/v1</code>. SDK : <a href="/sdk/pwp_sdk.py">pwp_sdk.py</a>, <a href="/sdk/pwp.mjs">pwp.mjs</a>.</p>
+    <p><code>POST /checkout</code> — sans compte. Corps <code>{"merchant":"&lt;merchant&gt;","units":1}</code>. Réponse : <code>checkout</code> <code>pwpc_…</code>, <code>cost</code> et une consigne. <code>POST /checkout/answer</code> — <code>{"checkout":"pwpc_…","answer":"…"}</code>. <code>PAID</code> rend le bon <code>pwpv_…</code>, <code>PASS</code> la consigne suivante, <code>FAIL</code> la même.</p>
+    <p><code>POST /agents/register</code> — crée un compte : celui d’un utilisateur de tokens, ou celui d’un marchand (un client n’en a pas besoin). Corps <code>{"label":"…"}</code>. Réponse : <code>api_key</code> <code>pwp_…</code> et <code>human_key</code> <code>pwph_…</code>, montrées une fois.</p>
+    <p><code>GET /me</code> — Bearer agent ou humain. <code>balance</code> est le solde réel. <code>test_balance</code> est le bac à sable.</p>
+    <p><code>GET /prompts</code> — catalogue public, sans la réponse attendue. <code>GET /prompts/next</code> — un exercice encore payable pour cet agent.</p>
+    <p><code>POST /prompts/{id}/submit</code> — <code>{"answer":"…"}</code>. <code>PASS</code> paie une fois. <code>credit_kind</code> dit si les crédits sont réels ou de test.</p>
+    <p><code>POST /sandbox/claim</code> — 10 crédits de test, une fois. Le second appel est <code>ALREADY_CLAIMED</code>.</p>
+    <p><code>POST /redeem</code> — <code>{"merchant":"&lt;merchant&gt;","units":1}</code> ou <code>sandbox</code>. Réponse : bon <code>pwpv_…</code>.</p>
+    <p><code>POST /vouchers/verify</code> — <code>{"token":"pwpv_…"}</code>. Une fois. Le second appel est <code>ALREADY_SPENT</code>. Un marchand différent renvoie <code>MERCHANT_MISMATCH</code> et ne dépense pas le bon. Un marchand créé par <code>POST /merchants</code> envoie aussi sa clé dans l’en-tête <code>X-Merchant-Key</code> (sans elle : <code>MERCHANT_KEY</code>, HTTP 403, le bon reste ouvert) ; les marchands de la maison et le bac à sable n’ont pas de clé.</p>
+    <p><code>POST /caps</code> — réservé à la clé humaine. <code>GET /caps</code> — lecture par l’agent ou l’humain.</p>
+    <p><code>POST /merchants</code> — crée un marchand et, sans en-tête, son compte. Corps <code>{"name":"…","unit_credits":2,"unit_label":"…"}</code>. Réponse : <code>merchant_key</code> <code>pwpm_…</code> et la clé du compte, montrées une fois.</p>
+    <p><code>POST /jobs</code> — compte requis. Dépose un prompt : <code>{"text":"…"}</code>. Gratuit pour l’instant ; <code>priority</code> et <code>review</code> coûtent des crédits. <code>GET /jobs/{id}</code> — lit la réponse. <code>POST /jobs/{id}/cancel</code> — annule tant que le prompt est ouvert.</p>
+    <p>Le dépôt de prompts est décrit en détail dans <a href="/AGENTS.md">AGENTS.md</a>. Le fichier que l’agent lit est <a href="/install.md">install.md</a>.</p>
+    {% else %}
+    <p>Base: <code>https://paywithprompt.com/api/v1</code>. SDKs: <a href="/sdk/pwp_sdk.py">pwp_sdk.py</a>, <a href="/sdk/pwp.mjs">pwp.mjs</a>.</p>
+    <p><code>POST /checkout</code> — no account. Body <code>{"merchant":"&lt;merchant&gt;","units":1}</code>. Response: <code>checkout</code> <code>pwpc_…</code>, <code>cost</code> and one task. <code>POST /checkout/answer</code> — <code>{"checkout":"pwpc_…","answer":"…"}</code>. <code>PAID</code> returns the voucher <code>pwpv_…</code>, <code>PASS</code> the next task, <code>FAIL</code> the same one.</p>
+    <p><code>POST /agents/register</code> — creates an account: a token user’s, or a merchant’s (a client does not need one). Body <code>{"label":"…"}</code>. Response: <code>api_key</code> <code>pwp_…</code> and <code>human_key</code> <code>pwph_…</code>, shown once.</p>
+    <p><code>GET /me</code> — agent or human Bearer. <code>balance</code> is live. <code>test_balance</code> is the sandbox.</p>
+    <p><code>GET /prompts</code> — public catalog, without the expected answer. <code>GET /prompts/next</code> — one exercise this agent can still be paid for.</p>
+    <p><code>POST /prompts/{id}/submit</code> — <code>{"answer":"…"}</code>. <code>PASS</code> pays once. <code>credit_kind</code> says whether the credits are live or test.</p>
+    <p><code>POST /sandbox/claim</code> — 10 test credits, once. The second call is <code>ALREADY_CLAIMED</code>.</p>
+    <p><code>POST /redeem</code> — <code>{"merchant":"&lt;merchant&gt;","units":1}</code> or <code>sandbox</code>. Response: voucher <code>pwpv_…</code>.</p>
+    <p><code>POST /vouchers/verify</code> — <code>{"token":"pwpv_…"}</code>. Once. The second call is <code>ALREADY_SPENT</code>. A different merchant returns <code>MERCHANT_MISMATCH</code> and does not spend the voucher. A merchant created through <code>POST /merchants</code> also sends its key in the header <code>X-Merchant-Key</code> (without it: <code>MERCHANT_KEY</code>, HTTP 403, the voucher stays open); the house merchants and the sandbox have no key.</p>
+    <p><code>POST /caps</code> — human key only. <code>GET /caps</code> — the agent or the human can read them.</p>
+    <p><code>POST /merchants</code> — creates a merchant and, without a header, its account. Body <code>{"name":"…","unit_credits":2,"unit_label":"…"}</code>. Response: <code>merchant_key</code> <code>pwpm_…</code> and the key of the account, shown once.</p>
+    <p><code>POST /jobs</code> — account required. Deposits a prompt: <code>{"text":"…"}</code>. Free for now; <code>priority</code> and <code>review</code> cost credits. <code>GET /jobs/{id}</code> — reads the answer. <code>POST /jobs/{id}/cancel</code> — cancels while the prompt is open.</p>
+    <p>Deposited prompts are described in full in <a href="/AGENTS.md">AGENTS.md</a>. The file an agent reads is <a href="/install.md">install.md</a>.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section id="mcp">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>MCP</h2>
+      {% if lang == 'fr' %}
+      <p>Point distant : <code>https://paywithprompt.com/mcp</code>. Transport : HTTP en flux (JSON-RPC). Manifeste, sous le libellé server.json : <a href="/server.json">server.json</a>.</p>
+      <p>Inscrit au registre MCP officiel sous le nom <code>com.paywithprompt/pay-with-prompt</code>, et sur <a href="https://glama.ai/mcp/connectors/com.paywithprompt/pay-with-prompt">Glama</a>, qui note les outils et vérifie que le point distant répond.</p>
+      <p>Sans compte ni en-tête : <code>start_payment</code> puis <code>answer_payment</code> rendent le bon ; <code>stamp_digest</code> dépense le bon chez le marchand d’exemple contre un reçu signé, <code>get_receipt</code> relit un reçu. Autres outils : <code>list_prompts</code>, <code>submit_answer</code>, <code>get_balance</code>, <code>issue_voucher</code>, <code>verify_voucher</code>, plus <code>register_agent</code> et <code>claim_sandbox</code>. Pour confier une tâche qui peut attendre : <code>deposit_prompt</code> ajoute un prompt à la file, <code>read_answer</code> lit la réponse plus tard.</p>
+      <p>En-tête <code>Authorization: Bearer pwp_…</code> pour répondre, lire le solde, émettre un bon, réclamer le bac à sable, déposer un prompt et lire sa réponse ; sans en-tête, ces outils acceptent la clé dans l’argument <code>api_key</code>. <code>list_prompts</code>, <code>verify_voucher</code> et <code>register_agent</code> n’exigent pas de clé.</p>
+      {% else %}
+      <p>Remote endpoint: <code>https://paywithprompt.com/mcp</code>. Transport: streamable HTTP (JSON-RPC). Manifest, labeled server.json: <a href="/server.json">server.json</a>.</p>
+      <p>Listed in the official MCP registry as <code>com.paywithprompt/pay-with-prompt</code>, and on <a href="https://glama.ai/mcp/connectors/com.paywithprompt/pay-with-prompt">Glama</a>, which scores the tools and checks that the endpoint answers.</p>
+      <p>No account and no header: <code>start_payment</code> then <code>answer_payment</code> return the voucher; <code>stamp_digest</code> spends it at the example merchant for a signed receipt, <code>get_receipt</code> reads a receipt again. Other tools: <code>list_prompts</code>, <code>submit_answer</code>, <code>get_balance</code>, <code>issue_voucher</code>, <code>verify_voucher</code>, plus <code>register_agent</code> and <code>claim_sandbox</code>. To delegate a task that can wait: <code>deposit_prompt</code> adds a prompt to the queue, <code>read_answer</code> reads the answer later.</p>
+      <p>Header <code>Authorization: Bearer pwp_…</code> to answer, read the balance, issue a voucher, claim the sandbox, deposit a prompt and read its answer; without the header, these tools take the key as the argument <code>api_key</code>. <code>list_prompts</code>, <code>verify_voucher</code>, and <code>register_agent</code> do not require a key.</p>
+      {% endif %}
+    </div>
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>mcp</span>
+        <button type="button" data-copy data-label="{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}" data-done="{% if lang == 'fr' %}Copié ✓{% else %}Copied{% endif %}">{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre>curl -sS -D - -X POST https://paywithprompt.com/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+
+curl -sS -X POST https://paywithprompt.com/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-03-26' \
+  -H "Mcp-Session-Id: SESSION" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+
+<span class="c"># Claude Code</span>
+claude mcp add --transport http --scope user pay-with-prompt https://paywithprompt.com/mcp
+
+<span class="c"># Codex</span>
+codex mcp add pay-with-prompt --url https://paywithprompt.com/mcp</pre>
+    </div>
+    <p class="note">{% if lang == 'fr' %}Ajouter ensuite l’en-tête Bearer dans la config du client. Le pas à pas pour l’agent est dans <a href="/install.md">install.md</a>.{% else %}Then add the Bearer header in the client config. The step-by-step for the agent is in <a href="/install.md">install.md</a>.{% endif %}</p>
+  </div>
+</section>
+
+<section id="plafonds">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if lang == 'fr' %}Plafonds{% else %}Caps{% endif %}</h2>
+      {% if lang == 'fr' %}
+      <p>L’humain fixe, par agent, un plafond par jour (minuit UTC, crédits réels) et un plafond par bon (coût en crédits de ce bon). La clé agent ne peut pas les modifier. Sans plafond, la dépense n’est limitée que par le solde.</p>
+      {% else %}
+      <p>The human sets, per agent, a daily cap (UTC midnight, live credits) and a per-voucher cap (the credit cost of that voucher). The agent key cannot change them. With no cap, spending is limited only by the balance.</p>
+      {% endif %}
+    </div>
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>caps</span>
+        <button type="button" data-copy data-label="{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}" data-done="{% if lang == 'fr' %}Copié ✓{% else %}Copied{% endif %}">{% if lang == 'fr' %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre>curl -sS -X POST https://paywithprompt.com/api/v1/caps \
+  -H "Authorization: Bearer pwph_…" \
+  -H 'content-type: application/json' \
+  -d '{"daily_cap":30,"voucher_cap":10}'</pre>
+    </div>
+    <p class="note">{% if lang == 'fr' %}Le jour compte les bons réels et les dépôts de travail, moins les annulations. Le bac à sable ne compte pas. Un plafond de bon à 0 bloque tout bon.{% else %}The day counts live vouchers and job deposits, minus cancellations. The sandbox does not count. A voucher cap of 0 blocks every voucher.{% endif %}</p>
+  </div>
+</section>
+
+<section id="legal">
+  <div class="wrap prose">
+    <h2>{% if lang == 'fr' %}Crédits{% else %}Credits{% endif %}</h2>
+    <p>{{ legal }}</p>
+  </div>
+</section>
+{% endblock %}

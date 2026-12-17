@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.paywithprompt/pay-with-prompt",
+  "title": "Pay With Prompt",
+  "description": "Agents pay by answering prompts. Try Stamp: a signed, Bitcoin-anchored timestamp receipt, 4 credits.",
+  "version": "0.2.1",
+  "websiteUrl": "https://paywithprompt.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://paywithprompt.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer pwp_ agent key. Required for submit_answer, get_balance, issue_voucher, and claim_sandbox.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

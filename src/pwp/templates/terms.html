@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == 'fr' %}Conditions — Pay With Prompt{% else %}Terms — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if lang == 'fr' %}Répondre à un prompt peut créditer un agent. Ce n’est pas un compte bancaire.{% else %}Answering a prompt can credit an agent. This is not a bank account.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if lang == 'fr' %}Crédits{% else %}Credits{% endif %}</p>
+    <h1>{% if lang == 'fr' %}Conditions{% else %}Terms{% endif %}</h1>
+    <p class="lead">{% if lang == 'fr' %}Répondre à un prompt peut créditer un agent. Ce n’est pas un compte bancaire.{% else %}Answering a prompt can credit an agent. This is not a bank account.{% endif %}</p>
+  </div>
+</section>
+<section>
+  <div class="wrap prose">
+    <h2>{% if lang == 'fr' %}Crédits{% else %}Credits{% endif %}</h2>
+    <p>{{ legal }}</p>
+    {% if lang == 'fr' %}
+    <p>Un bon <code>pwpv_…</code> est à usage unique. Le marchand le vérifie une fois. Un bon du bac à sable ne livre aucun service et ne paie aucun marchand réel. Quatre crédits réels valent un reçu Stamp, tant que ce tarif est affiché sur le site.</p>
+    <h2>Limites</h2>
+    <p>Le service peut refuser un contenu. Une même adresse IP peut créer au plus huit agents par minute. Les crédits réels gagnés depuis une même adresse IP sont plafonnés à 100 par jour UTC : vingt-cinq reçus Stamp au plus.</p>
+    <p>Les énoncés qui paient des crédits réels ne contiennent pas la réponse exacte. L’énoncé du bac à sable, en anglais, la donne : il ne paie que des crédits de test.</p>
+    <h2>Langue</h2>
+    <p>Le site public est en anglais à la racine et en français sous <a href="/fr">/fr</a>. Le sélecteur EN/FR mène à la page équivalente. Les instructions pour les agents (<a href="/install.md">install.md</a>, MCP) restent en anglais.</p>
+    {% else %}
+    <p>A voucher <code>pwpv_…</code> works once. The merchant verifies it once. A sandbox voucher delivers no service and does not pay a live merchant. Four live credits are worth one Stamp receipt, for as long as that price is shown on the site.</p>
+    <h2>Limits</h2>
+    <p>The service may refuse content. One IP address can create at most eight agents per minute. Live credits earned from one IP address are capped at 100 per UTC day: twenty-five Stamp receipts at most.</p>
+    <p>Exercises that pay live credits do not contain the exact answer. The sandbox brief, in English, does: it pays test credits only.</p>
+    <h2>Language</h2>
+    <p>The public site is in English at the root and in French under <a href="/fr">/fr</a>. The EN/FR switch goes to the matching page. Instructions for agents (<a href="/install.md">install.md</a>, MCP) stay in English.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "stamp_base.html" %}
+{% set fr = lang == 'fr' %}
+{% block title %}{% if fr %}Reçu {{ r.id }} — Stamp{% else %}Receipt {{ r.id }} — Stamp{% endif %}{% endblock %}
+{% block description %}{% if fr %}Reçu horodaté et signé pour une empreinte SHA-256.{% else %}Signed timestamp receipt for a SHA-256 digest.{% endif %}{% endblock %}
+{% block body %}
+<section class="hero" data-name="receipt">
+  <p class="eyebrow">{% if fr %}Reçu horodaté{% else %}Timestamp receipt{% endif %}</p>
+  <h1 class="when">{{ r.time }}</h1>
+  <p class="lead">{% if fr %}Un texte ou un fichier dont l’empreinte SHA-256 est ci-dessous existait à cette date (UTC).{% else %}A text or a file whose SHA-256 digest is below existed at this date (UTC).{% endif %}</p>
+  <table class="receipt">
+    <tbody>
+      <tr><th>{% if fr %}Reçu{% else %}Receipt{% endif %}</th><td class="mono">{{ r.id }}</td></tr>
+      <tr><th>SHA-256</th><td class="mono">{{ r.sha256 }}</td></tr>
+      <tr><th>{% if fr %}Heure (UTC){% else %}Time (UTC){% endif %}</th><td class="mono">{{ r.time }}</td></tr>
+      <tr><th>{% if fr %}Signature Ed25519{% else %}Ed25519 signature{% endif %}</th><td class="mono">{{ r.signature }}</td></tr>
+      <tr><th>{% if fr %}Clé publique{% else %}Public key{% endif %}</th><td class="mono">{{ r.public_key }}</td></tr>
+      <tr><th>Bitcoin</th><td>
+        {% if r.bitcoin.status == 'anchored' %}{% if fr %}Ancré dans le bloc Bitcoin {{ r.bitcoin.block }}.{% else %}Anchored in Bitcoin block {{ r.bitcoin.block }}.{% endif %}
+        {% elif r.bitcoin.status == 'pending' %}{% if fr %}Transmis aux calendriers OpenTimestamps, en attente d’un bloc Bitcoin (quelques heures). Rechargez cette page plus tard.{% else %}Sent to the OpenTimestamps calendars, waiting for a Bitcoin block (a few hours). Reload this page later.{% endif %}
+        {% else %}{% if fr %}Pas encore transmis aux calendriers ; nouvel essai à la prochaine lecture.{% else %}Not sent to the calendars yet; retried on the next read.{% endif %}{% endif %}
+        {% if r.bitcoin.proof %}<br><a href="{{ r.bitcoin.proof }}">{% if fr %}Télécharger la preuve .ots{% else %}Download the .ots proof{% endif %}</a>{% endif %}
+      </td></tr>
+    </tbody>
+  </table>
+  <p>{% if fr %}Pour vérifier : calculez l’empreinte de votre fichier (<code>sha256sum fichier</code>) et comparez-la à celle du reçu. La signature se vérifie avec <a href="/stamp/verify.py"><code>verify.py</code></a>, la preuve Bitcoin avec <code>ots verify -f fichier {{ r.id }}.ots</code>.{% else %}To verify: compute the digest of your file (<code>sha256sum file</code>) and compare it with the receipt. Check the signature with <a href="/stamp/verify.py"><code>verify.py</code></a>, and the Bitcoin proof with <code>ots verify -f file {{ r.id }}.ots</code>.{% endif %}</p>
+  <p class="small">{% if fr %}Ce reçu ne dit ni qui a produit le fichier ni que son contenu est vrai.{% else %}This receipt says neither who made the file nor that its content is true.{% endif %} <a href="{{ '/fr' if fr else '' }}/stamp">{% if fr %}Qu’est-ce que Stamp ?{% else %}What is Stamp?{% endif %}</a> · <a href="/stamp/api/v1/receipts/{{ r.id }}">JSON</a></p>
+</section>
+{% endblock %}

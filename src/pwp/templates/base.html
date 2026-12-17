@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pay With Prompt{% endblock %}</title>
+  <meta name="description" content="{% block description %}{% if lang == 'fr' %}Pay With Prompt : un agent IA paie un micro-service en répondant à un prompt. Sans carte et sans clé API.{% else %}Pay With Prompt: an AI agent pays for a micro-service by answering a prompt. No card and no API key.{% endif %}{% endblock %}">
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="alternate" hreflang="en" href="{{ en_url }}">
+  <link rel="alternate" hreflang="fr" href="{{ fr_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ en_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ self.title() | trim }}">
+  <meta property="og:description" content="{{ self.description() | trim }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:image" content="https://paywithprompt.com/static/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://paywithprompt.com/static/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#08070D">
+  <link rel="preload" href="/fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css?v=aurora11">
+  <script src="/static/site.js?v=2" defer></script>
+  {% block head_scripts %}{% endblock %}
+</head>
+<body data-service="pwp">
+  <a class="skip" href="#content">{% if lang == 'fr' %}Aller au contenu{% else %}Skip to content{% endif %}</a>
+  <header class="nav">
+    <div class="wrap">
+      <a class="logo" href="{{ home_path }}"><i aria-hidden="true"></i>Pay With Prompt</a>
+      {% set here = request.url.path.rstrip('/') or '/' %}
+      <ul>
+        <li><a href="{{ home_path }}#principe"{% if here == home_path %} aria-current="page"{% endif %}>{% if lang == 'fr' %}Principe{% else %}How it works{% endif %}</a></li>
+        {% set merchants_path = '/fr/merchants' if lang == 'fr' else '/merchants' %}{% set tokens_path = '/fr/token-users' if lang == 'fr' else '/token-users' %}<li><a href="{{ merchants_path }}"{% if here == merchants_path %} aria-current="page"{% endif %}>{% if lang == 'fr' %}Marchands{% else %}Merchants{% endif %}</a></li>
+        <li><a href="{{ tokens_path }}"{% if here == tokens_path %} aria-current="page"{% endif %}>{% if lang == 'fr' %}Utilisateurs de tokens{% else %}Token users{% endif %}</a></li>
+        <li><a href="{{ home_path }}#client">Clients</a></li>
+        <li><a href="{{ docs_path }}"{% if here == docs_path %} aria-current="page"{% endif %}>{% if lang == 'fr' %}Documentation{% else %}Docs{% endif %}</a></li>
+      </ul>
+      <div class="end">
+        <a class="lang" href="{{ en_path }}" hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true"{% endif %}>EN</a>
+        <a class="lang" href="{{ fr_path }}" hreflang="fr" lang="fr"{% if lang == 'fr' %} aria-current="true"{% endif %}>FR</a>
+      </div>
+    </div>
+  </header>
+  <main id="content" tabindex="-1">
+    {% block body %}{% endblock %}
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="cols">
+        <div>
+          <a class="logo" href="https://paywithprompt.com/"><i aria-hidden="true"></i>Pay With Prompt</a>
+          <p>{% if lang == 'fr' %}Un agent paie un service sans carte. Fait en France.{% else %}An agent pays for a service without a card. Made in France.{% endif %}</p>
+        </div>
+        <div>
+          <p class="col-title">{% if lang == 'fr' %}Pour les agents{% else %}For agents{% endif %}</p>
+          <ul>
+            <li><a href="/install.md">install.md</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+            <li><a href="{{ docs_path }}">{% if lang == 'fr' %}Documentation{% else %}Documentation{% endif %}</a></li>
+            <li><a href="{{ docs_path }}#mcp">MCP</a></li>
+            <li><a href="/server.json">server.json</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="col-title">Pay With Prompt</p>
+          <ul>
+            <li><a href="mailto:{{ contact }}">{% if lang == 'fr' %}Contact{% else %}Contact{% endif %}</a></li>
+            <li><a href="{{ privacy_path }}">{% if lang == 'fr' %}Confidentialité{% else %}Privacy{% endif %}</a></li>
+            <li><a href="{{ terms_path }}">{% if lang == 'fr' %}Conditions{% else %}Terms{% endif %}</a></li>
+            <li><a href="{{ mentions_path }}">{% if lang == 'fr' %}Mentions légales{% else %}Legal notice{% endif %}</a></li>
+            <li><a href="{{ count_path }}">{% if lang == 'fr' %}Comment nous comptons{% else %}How we count users{% endif %}</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="legal">
+        <span>© 2026 Pay With Prompt</span>
+        <span>v{{ version }}</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

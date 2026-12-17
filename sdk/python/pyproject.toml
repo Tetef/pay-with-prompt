@@ -1,0 +1,16 @@
+[project]
+name = "pwp-sdk"
+version = "0.2.0"
+description = "Pay With Prompt client. Credits have no cash value and are not refundable."
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://paywithprompt.tech"
+Documentation = "https://paywithprompt.tech/docs"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
