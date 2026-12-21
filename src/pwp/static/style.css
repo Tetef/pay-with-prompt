@@ -138,6 +138,11 @@ section{padding:var(--s-8) 0;position:relative}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary:after{content:"+";color:var(--accent);font:400 1.4rem/1 var(--mono)}.faq details[open] summary:after{content:"–"}
 .faq p{color:var(--ink-2);margin:0}
+/* one block set apart inside the page: same thin gradient edge as .code */
+.spot{position:relative;background:var(--surface);border-radius:32px;padding:var(--s-6) var(--s-5);display:grid;gap:var(--s-6)}
+.spot:before{content:"";position:absolute;inset:-1.5px;border-radius:33.5px;padding:1.5px;background:var(--grad);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.spot>*{min-width:0}.spot .prose>:last-child{margin-bottom:0}.spot .go{margin:var(--s-5) 0 0}.spot+.prose,.wrap:has(>.spot)+.prose{margin-top:var(--s-6)}
+@media(min-width:960px){.spot{grid-template-columns:1fr 1fr;align-items:center;padding:var(--s-7)}}
 .band{position:relative;overflow:hidden;background:var(--grad);color:#fff;border-radius:32px;padding:var(--s-8) var(--s-6);display:grid;gap:var(--s-5)}
 .band h2,.band h3{color:#fff}.band p{color:rgba(255,255,255,.9);margin:0}
 @media(min-width:860px){.band{grid-template-columns:1fr auto;align-items:center;padding:var(--s-8) var(--s-7)}}

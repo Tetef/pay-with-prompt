@@ -30,7 +30,9 @@ def test_home_shows_three_ways_and_no_mail_link_to_become_a_merchant():
         home = html.unescape(client.get("/").text)
         assert 'Timestamp "I put up my building permit notice today" at ' in home
         # in the Clients section the sentence stands in a prompt box with its Copy button, like the other prompts
-        assert home.count('class="code"') == 1 and '<pre class="say">Timestamp "I put up my building permit notice today" at ' in home
+        # ... and so does the prompt of the token users, whose block is set apart, after the merchants
+        assert home.index('id="marchands"') < home.index('class="spot"') < home.index("delegate this to it: sort the 20 biggest capitals")
+        assert home.count('class="code"') == 2 and '<pre class="say">Timestamp "I put up my building permit notice today" at ' in home
         assert "House tasks" not in home and "How can an AI agent pay? The options compared" in home
         assert "Example: <a href=\"/stamp\">Stamp</a>" in client.get("/").text
         assert "Has scanned papers to transcribe. Deposits them through the API. Gets notified when result is ready." in home
