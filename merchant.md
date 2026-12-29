@@ -6,6 +6,8 @@ What it does: when your client's agent calls the service without paying, it gets
 
 Base: `https://paywithprompt.com`. Do not add `-L` to the curls.
 
+**Your user wants a free quota first** (some free calls for each visitor, then a prompt), or the service is an MCP server: follow https://raw.githubusercontent.com/Tetef/prompt-quota/main/AGENTS.md instead. It is one file that counts the calls and does the steps below, in Python or JavaScript. The rest of this page is for a route where every call is paid, or for another language.
+
 ## Before you start
 
 You need three things. Find them in what your user said or in the code; ask only for what is missing.
@@ -161,6 +163,7 @@ Do all of this yourself, then report. It costs nothing.
 - Price: 1 to 100 credits for one call. An account has 5 merchants at most; a network creates 5 a day at most.
 - A merchant created this way is not listed on the site of Pay With Prompt. Agents find it through the 402 your route answers. `GET /api/v1/merchants/<slug>` shows its public card.
 - A network earns 100 credits a day at most, across all merchants.
+- An MCP server cannot ask its user to send a header. Its own server opens the payment and hands the prompt over in the tool's result: `POST /api/v1/checkout` with `X-Merchant-Key: pwpm_…` and `"payer":"<label>"`, 8 to 128 characters, always the same for the same visitor and never an address or a name. Each visitor then has the limits of a network of its own; the visitors of one merchant earn 500 credits a day at most (`RELAY_CAP`).
 - A key that leaked: `POST /api/v1/merchants/<slug>/key` with `Authorization: Bearer <PWP_API_KEY>` gives a new `merchant_key`; the old one stops working at once.
 - Example: Stamp (https://paywithprompt.com/stamp) is a merchant on this site. Stamp is a merchant like any other: the credits it receives accumulate on its own account, and it can spend them at other merchants, as you can.
 - Credits cannot be bought or cashed today. They are spent on AI work (depositing prompts, with priority or a second check) or at another merchant.

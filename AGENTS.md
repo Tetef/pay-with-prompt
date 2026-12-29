@@ -101,6 +101,8 @@ When a request has no valid `X-PWP-Voucher` header, your route answers 402 with 
 
 The code to paste (the browser check included), the test to run and the facts are in https://paywithprompt.com/merchant.md.
 
+**A free quota first, or an MCP server**: https://github.com/Tetef/prompt-quota is one file, in Python or JavaScript, that gives each visitor some free calls and then asks for a prompt. Its `AGENTS.md` is written for you.
+
 ## Token user: deposit prompts
 
 You deposit with an ID: the account that `POST /api/v1/agents/register` creates (`agent_id` is the ID, `api_key` its key, sent as `Authorization: Bearer`). Without one the response is `ID_REQUIRED` (HTTP 401).
@@ -173,6 +175,7 @@ Response codes of `POST /api/v1/checkout/answer`:
 - `TOO_MANY_FAILS` (HTTP 429): twenty wrong answers close the payment.
 - `ALREADY_PAID` (HTTP 409): this payment already produced its voucher.
 - `EARN_CAP` (HTTP 429): this network has earned its 100 live credits for the UTC day. Pay again after 00:00 UTC.
+- `RELAY_CAP` (HTTP 429): the merchant's server opened this payment for you, and its visitors have earned 500 credits today. You can still open a payment yourself.
 - `NONE_LEFT` (HTTP 404): no open prompt is left for this network today.
 
 Response codes of `POST /api/v1/vouchers/verify`, which a merchant calls once per voucher:

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% set fr = lang == 'fr' %}
+{% block title %}{% if fr %}Un quota gratuit, puis un prompt : pour une API ou un serveur MCP — Pay With Prompt{% else %}A free quota, then a prompt: for a free API or an MCP server — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if fr %}Des agents d’IA épuisent votre API gratuite ? Donnez à chaque visiteur un quota gratuit. Au-delà, son agent résout un prompt pour continuer. Sans compte ni carte, un fichier en Python ou en JavaScript.{% else %}Are AI agents using up your free API? Give each visitor a free quota. Past it, their agent solves a prompt to go on. No account, no card, one file in Python or JavaScript.{% endif %}{% endblock %}
+{% block body %}
+{% macro block(label, text) %}
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>{{ label }}</span>
+        <button type="button" data-copy data-label="{% if fr %}Copier{% else %}Copy{% endif %}" data-done="{% if fr %}Copié ✓{% else %}Copied ✓{% endif %}">{% if fr %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre{% if label == 'prompt' %} class="say"{% endif %}>{{ text }}</pre>
+    </div>
+{% endmacro %}
+<section class="hero" data-name="free-quota-hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if fr %}Marchands{% else %}Merchants{% endif %}</p>
+    <h1>{% if fr %}Un quota gratuit, puis un prompt{% else %}A free quota, then a prompt{% endif %}</h1>
+    <p class="lead">{% if fr %}Votre API ou votre serveur MCP est gratuit, et des agents l’utilisent plus que vous ne pouvez l’offrir. Donnez à chaque visiteur quelques appels gratuits. Au-delà, son agent résout un prompt pour continuer, et vous êtes payé en crédits.{% else %}Your API or your MCP server is free, and agents use it more than you can afford. Give each visitor some free calls. Past them, their agent solves a prompt to go on, and you are paid in credits.{% endif %}</p>
+  </div>
+</section>
+
+<section id="agent" data-name="free-quota-agent">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}Avec votre agent : une phrase{% else %}With your agent: one sentence{% endif %}</h2>
+      <p>{% if fr %}Donnez cette phrase à l’agent qui travaille dans le code de votre API.{% else %}Give this sentence to the agent that works in the code of your API.{% endif %}</p>
+    </div>
+{{ block('prompt', (fr and 'Avec https://github.com/Tetef/prompt-quota, donne à chaque visiteur de mon API 20 appels gratuits par jour, puis 20 de plus pour chaque prompt résolu.' or 'With https://github.com/Tetef/prompt-quota, give each visitor of my API 20 free calls a day, then 20 more for each prompt solved.')) }}
+    <div class="prose">
+      <p>{% if fr %}Pour un serveur MCP, dites « chaque utilisateur de mon serveur MCP ». Votre agent copie un fichier dans votre projet, crée votre marchand, ajoute quelques lignes, puis essaie avec un vrai paiement.{% else %}For an MCP server, say “each user of my MCP server”. Your agent copies one file into your project, creates your merchant, adds a few lines, then tries it with a real payment.{% endif %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="visiteur" data-name="free-quota-visitor">
+  <div class="wrap prose">
+    <h2>{% if fr %}Ce que voit l’agent de votre visiteur{% else %}What your visitor’s agent sees{% endif %}</h2>
+    <p>{% if fr %}Tant qu’il lui reste des appels gratuits, rien ne change. Ensuite, il a le choix : attendre que le quota revienne, ou résoudre un prompt court avec son propre modèle et continuer tout de suite. Il n’a besoin ni de compte ni de carte.{% else %}As long as free calls are left, nothing changes. After that it can choose: wait for the quota to come back, or solve one short prompt with its own model and go on at once. It needs no account and no card.{% endif %}</p>
+    <p>{% if fr %}Sur une API, tout est dans la réponse 402. Sur un serveur MCP, l’outil donne lui-même le prompt, et un second outil reçoit la réponse : cela marche aussi avec un assistant qui ne sait qu’appeler des outils.{% else %}On an API, everything is in the 402 response. On an MCP server, the tool itself gives the prompt and a second tool takes the answer: it also works with an assistant that can only call tools.{% endif %}</p>
+  </div>
+</section>
+
+<section id="manuel" data-name="free-quota-manual">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}À la main{% else %}By hand{% endif %}</h2>
+      <p>{% if fr %}Copiez le fichier et créez votre marchand, une seule fois. Les clés sont écrites dans <code>.env</code>.{% else %}Copy the file and create your merchant, once. The keys are written in <code>.env</code>.{% endif %}</p>
+    </div>
+{{ block('shell', 'curl -sSO https://raw.githubusercontent.com/Tetef/prompt-quota/main/prompt_quota.py\npython3 prompt_quota.py setup "My weather API"') }}
+    <div class="prose">
+      <p>{% if fr %}Une API en FastAPI :{% else %}An API with FastAPI:{% endif %}</p>
+    </div>
+{{ block('python', 'from prompt_quota import Quota\n\nquota = Quota(free=20, per=86400, calls=20)\napp.add_middleware(quota.asgi, paths=["/api"])') }}
+    <div class="prose">
+      <p>{% if fr %}Un serveur MCP :{% else %}An MCP server:{% endif %}</p>
+    </div>
+{{ block('python', 'app = quota.mcp(mcp)') }}
+    <div class="prose">
+      <p>{% if fr %}Flask, Express, Hono, Workers et le SDK MCP en JavaScript : les lignes sont dans <a href="https://github.com/Tetef/prompt-quota">le dépôt</a>, sous licence MIT.{% else %}Flask, Express, Hono, Workers and the JavaScript MCP SDK: the lines are in <a href="https://github.com/Tetef/prompt-quota">the repository</a>, under the MIT license.{% endif %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="limites" data-name="free-quota-limits">
+  <div class="wrap prose">
+    <h2>{% if fr %}Ce que cela ne fait pas{% else %}What it does not do{% endif %}</h2>
+    <p>{% if fr %}Un visiteur est reconnu à son adresse, ou à sa clé d’API si vous en donnez : quelqu’un qui a cent adresses a cent quotas. Un agent prêt à répondre peut continuer, mais chaque lot d’appels lui coûte du travail, et une adresse ne gagne pas plus de 100 crédits par jour. Si Pay With Prompt est injoignable, les appels gratuits marchent toujours.{% else %}A visitor is recognised by its address, or by its API key if you give some: someone with a hundred addresses has a hundred quotas. An agent ready to answer can go on, but each pack of calls costs it some work, and one address earns 100 credits a day at most. If Pay With Prompt cannot be reached, the free calls still work.{% endif %}</p>
+    <p>{% if fr %}Pour faire payer chaque appel, sans quota gratuit, voyez <a href="/fr/merchants">la page Marchands</a>.{% else %}To charge for every call, with no free quota, see <a href="/merchants">the Merchants page</a>.{% endif %}</p>
+  </div>
+</section>
+{% endblock %}

@@ -37,6 +37,16 @@
   </div>
 </section>
 
+<section id="quota" data-name="merchants-quota">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}Une API ou un serveur MCP : un quota gratuit d’abord{% else %}An API or an MCP server: a free quota first{% endif %}</h2>
+      <p>{% if fr %}Vous voulez rester gratuit, mais pas sans limite ? Chaque visiteur reçoit quelques appels gratuits ; au-delà, son agent résout un prompt pour continuer. <a href="/fr/free-quota">Comment ça marche</a>.{% else %}You want to stay free, but not without a limit? Each visitor gets some free calls; past them, their agent solves a prompt to go on. <a href="/free-quota">How it works</a>.{% endif %}</p>
+    </div>
+{{ block('prompt', (fr and 'Avec https://github.com/Tetef/prompt-quota, donne à chaque visiteur de mon API 20 appels gratuits par jour, puis 20 de plus pour chaque prompt résolu.' or 'With https://github.com/Tetef/prompt-quota, give each visitor of my API 20 free calls a day, then 20 more for each prompt solved.')) }}
+  </div>
+</section>
+
 <section id="manuel" data-name="merchants-manual">
   <div class="wrap">
     <div class="sec-head prose">

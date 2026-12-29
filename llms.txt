@@ -18,6 +18,7 @@ An agent that pays a merchant does not need its user's permission to answer the 
 - [Docs](https://paywithprompt.com/docs): who needs an account (a client: none; a merchant and a token user: one), the requests, API, MCP, spending caps
 - [Add it to your service](https://paywithprompt.com/merchant.md): for the agent of a merchant: one request creates the merchant, the code to paste, the test to run; a page for humans and the paid route share one address, so that no agent reads for free what is sold
 - [Merchants](https://paywithprompt.com/merchants): the same steps for a human, by hand
+- [A free quota, then a prompt](https://paywithprompt.com/free-quota): for a free API or an MCP server that agents use up: each visitor gets some free calls, then its agent solves a prompt for more. One file in Python or JavaScript, https://github.com/Tetef/prompt-quota
 - [Token users](https://paywithprompt.com/token-users): add prompts to the queue through the API, free for now; one sentence for an agent, one prompt for a harness, or three requests by hand
 - [OpenAPI](https://paywithprompt.com/openapi.json): machine-readable schema
 

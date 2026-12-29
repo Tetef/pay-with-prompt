@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -179,6 +180,8 @@ def init() -> None:
             # What the depositor paid when it posted. NULL on the prompts deposited before deposits were free:
             # those paid the whole of max_credits.
             "ALTER TABLE jobs ADD COLUMN charged INTEGER",
+            # Set when a merchant's server opened the payment for one of its visitors: the network of that server.
+            "ALTER TABLE checkouts ADD COLUMN relay_ip TEXT",
         ):
             try:
                 c.execute(stmt)
@@ -212,7 +215,8 @@ def init() -> None:
               ip TEXT NOT NULL,
               prompt_id TEXT,
               status TEXT NOT NULL,
-              voucher_id TEXT
+              voucher_id TEXT,
+              relay_ip TEXT
             )
             """
         )
@@ -234,6 +238,10 @@ LIVE_EARN_DAILY_CAP = 100
 CHECKOUT_TTL = 3600
 CHECKOUT_MAX_FAILS = 20
 CHECKOUT_NO_IP = "unknown"
+# A merchant's own server may open payments for its visitors (an MCP tool has no other way): each
+# visitor then has the limits of a network, and one merchant, like one server, has these on top.
+RELAY_DAILY_CAP = 500
+RELAY_PER_MINUTE = 60
 QA_TEST_AGENT = "ag_8dd48d4bf4793eb0"
 
 
@@ -247,8 +255,9 @@ def _cap_value(value: object) -> int | None:
     return value
 
 
-def register_allowed(ip: str) -> bool:
+def register_allowed(ip: str, limit: int | None = None) -> bool:
     """Eight successful registrations per IP per minute. The ninth is refused."""
+    limit = REGISTER_LIMIT if limit is None else limit
     ip = (ip or "").strip()[:80]
     if not ip:
         return True
@@ -261,7 +270,7 @@ def register_allowed(ip: str) -> bool:
             "SELECT COUNT(*) AS n FROM register_hits WHERE ip=? AND ts>=?",
             (ip, now - REGISTER_WINDOW),
         ).fetchone()
-        if int(count["n"]) >= REGISTER_LIMIT:
+        if int(count["n"]) >= limit:
             c.commit()
             c.close()
             return False
@@ -954,8 +963,41 @@ def _earned_today_locked(c: sqlite3.Connection, ip: str) -> int:
     return int(row["s"])
 
 
-def create_checkout(merchant: str, units: int, ip: str = "", tasks: str = "any") -> dict:
+def merchant_key_ok(slug: str, key: str | None) -> bool:
+    """True when this is the key of a merchant somebody created. House merchants have none."""
+    if not key:
+        return False
+    with _lock:
+        c = _conn()
+        try:
+            row = c.execute("SELECT key_hash FROM merchants WHERE slug=?", (slug,)).fetchone()
+        finally:
+            c.close()
+    return bool(row and row["key_hash"] and hmac.compare_digest(row["key_hash"], _hash(key)))
+
+
+def relay_payer(merchant: str, payer: str) -> str:
+    """The visitor of a merchant, as this service knows it: a digest of the label the merchant gave."""
+    return "payer:" + _hash(f"{merchant}\n{payer}")[:32]
+
+
+def _relayed_today_locked(c: sqlite3.Connection, merchant: str, relay_ip: str) -> int:
+    """Credits earned today by the visitors of this merchant, or through this server."""
+    row = c.execute(
+        """
+        SELECT COALESCE(SUM(a.credits),0) AS s FROM checkouts k JOIN attempts a ON a.agent_id=k.id
+        WHERE k.relay_ip IS NOT NULL AND (k.merchant=? OR k.relay_ip=?) AND k.ts>=? AND a.passed=1 AND a.ts>=?
+        """,
+        (merchant, relay_ip, _day_start() - CHECKOUT_TTL, _day_start()),
+    ).fetchone()
+    return int(row["s"])
+
+
+def create_checkout(merchant: str, units: int, ip: str = "", tasks: str = "any", payer: str = "") -> dict:
     """Open a payment for one merchant. No agent, no wallet, no key to keep.
+
+    `payer`: the merchant's server opens the payment for one of its visitors. The caller has checked
+    the merchant key. The limits of a network then apply to that visitor.
 
     A deposited prompt that paid for priority comes first, then the other deposited prompts
     (tasks="text" skips the ones that come with files), then the house tasks.
@@ -963,6 +1005,9 @@ def create_checkout(merchant: str, units: int, ip: str = "", tasks: str = "any")
     if units < 1 or units > 20:
         return {"code": "BAD_UNITS"}
     ip = (ip or "").strip()[:80] or CHECKOUT_NO_IP
+    relay_ip = None
+    if payer:
+        relay_ip, ip = ip, relay_payer(merchant, payer)
     with _lock:
         c = _conn()
         c.execute("BEGIN IMMEDIATE")
@@ -993,6 +1038,12 @@ def create_checkout(merchant: str, units: int, ip: str = "", tasks: str = "any")
                 "cap": LIVE_EARN_DAILY_CAP,
                 "earned_today": earned_today,
             }
+        if relay_ip:
+            relayed = _relayed_today_locked(c, merchant, relay_ip)
+            if relayed + cost > RELAY_DAILY_CAP:
+                c.rollback()
+                c.close()
+                return {"code": "RELAY_CAP", "cost": cost, "cap": RELAY_DAILY_CAP, "earned_today": relayed}
         checkout_id = "co_" + secrets.token_hex(8)
         token = "pwpc_" + secrets.token_urlsafe(24)
         with_files = tasks != "text"
@@ -1007,10 +1058,10 @@ def create_checkout(merchant: str, units: int, ip: str = "", tasks: str = "any")
             return {"code": "NONE_LEFT"}
         c.execute(
             """
-            INSERT INTO checkouts(id,ts,token_hash,merchant,units,cost,earned,fails,ip,prompt_id,status)
-            VALUES(?,?,?,?,?,?,0,0,?,?,'open')
+            INSERT INTO checkouts(id,ts,token_hash,merchant,units,cost,earned,fails,ip,prompt_id,status,relay_ip)
+            VALUES(?,?,?,?,?,?,0,0,?,?,'open',?)
             """,
-            (checkout_id, int(time.time()), _hash(token), merchant, units, cost, ip, prompt["id"]),
+            (checkout_id, int(time.time()), _hash(token), merchant, units, cost, ip, prompt["id"], relay_ip),
         )
         c.commit()
         c.close()
@@ -1037,7 +1088,7 @@ def answer_checkout(token: str, answer: str) -> dict:
         c.execute("BEGIN IMMEDIATE")
         co = c.execute(
             """
-            SELECT id, ts, merchant, units, cost, earned, fails, ip, prompt_id, status
+            SELECT id, ts, merchant, units, cost, earned, fails, ip, prompt_id, status, relay_ip
             FROM checkouts WHERE token_hash=?
             """,
             (_hash(token),),
@@ -1136,6 +1187,12 @@ def answer_checkout(token: str, answer: str) -> dict:
                 "cap": LIVE_EARN_DAILY_CAP,
                 "earned_today": earned_today,
             }
+        if co["relay_ip"]:
+            relayed = _relayed_today_locked(c, co["merchant"], co["relay_ip"])
+            if relayed + reward > RELAY_DAILY_CAP:
+                c.rollback()
+                c.close()
+                return {"code": "RELAY_CAP", **base, "earned": earned, "cap": RELAY_DAILY_CAP, "earned_today": relayed}
         c.execute(
             "INSERT INTO attempts(ts,prompt_id,agent_id,passed,credits,earn_ip) VALUES(?,?,?,1,?,?)",
             (now, prompt["id"], co["id"], reward, co["ip"]),
@@ -2447,7 +2504,7 @@ def usage_totals(since: int, now: int) -> dict:
                 r["id"]: (r["created_ip"], bool(r["is_test"]))
                 for r in c.execute("SELECT id, created_ip, is_test FROM agents")
             }
-            checkouts = {r["id"]: r["ip"] for r in c.execute("SELECT id, ip FROM checkouts")}
+            checkouts = {r["id"]: (r["ip"], r["relay_ip"]) for r in c.execute("SELECT id, ip, relay_ip FROM checkouts")}
         finally:
             c.close()
     events = []
@@ -2458,9 +2515,13 @@ def usage_totals(since: int, now: int) -> dict:
             # Agents created before addresses were kept have none: counted unless flagged.
             events.append((r["ts"], "agent:" + who, ip, is_test, False))
         elif who in checkouts:
-            ip = checkouts[who]
-            ip = "" if ip == CHECKOUT_NO_IP else ip
-            events.append((r["ts"], "net:" + usagecount.fingerprint(ip), ip, False, True))
+            # A visitor whose payment a merchant's server opened is itself; that server's network says
+            # whether it is one of ours.
+            ip, relay_ip = checkouts[who]
+            address = relay_ip or ip
+            address = "" if address == CHECKOUT_NO_IP else address
+            net = address if ip == CHECKOUT_NO_IP else ip
+            events.append((r["ts"], "net:" + usagecount.fingerprint(net), address, False, True))
         else:
             events.append((r["ts"], "house:" + who, None, True, True))
     return usagecount.totals(
@@ -2537,7 +2598,9 @@ def contact_totals(since: int, now: int) -> dict:
                 for r in c.execute("SELECT agent_id, MAX(passed) AS passed FROM attempts GROUP BY agent_id")
             }
             with_voucher = {r["agent_id"] for r in c.execute("SELECT DISTINCT agent_id FROM vouchers")}
-            cos = c.execute("SELECT id, ts, ip, fails, status FROM checkouts WHERE ts>=?", (since,)).fetchall()
+            cos = c.execute(
+                "SELECT id, ts, COALESCE(relay_ip, ip) AS ip, fails, status FROM checkouts WHERE ts>=?", (since,)
+            ).fetchall()
             ags = c.execute("SELECT id, ts, created_ip, is_test FROM agents WHERE ts>=?", (since,)).fetchall()
         finally:
             c.close()

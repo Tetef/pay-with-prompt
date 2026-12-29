@@ -50,7 +50,7 @@ h1{font-size:var(--fs-hero)}h2{font-size:var(--fs-h2)}h3{font-size:var(--fs-h3);
 .btn-ghost:hover{background:var(--surface-2)}
 .btn-sm{min-height:44px;padding:0 18px;font-size:.875rem}
 /* hero : centré, aurore, boîte à prompt */
-.hero{position:relative;padding:var(--s-8) 0 var(--s-8);text-align:center;isolation:isolate}
+.hero{position:relative;padding:var(--s-8) 0 var(--s-8);text-align:center;isolation:isolate;overflow-x:clip}
 .hero:before{content:"";position:absolute;inset:-180px -20% auto;height:820px;z-index:-1;pointer-events:none;
  background:radial-gradient(38% 46% at 26% 42%,rgba(124,92,255,.62),transparent 70%),radial-gradient(34% 42% at 56% 30%,rgba(240,72,155,.5),transparent 70%),radial-gradient(34% 44% at 80% 52%,rgba(255,154,61,.42),transparent 70%);
  filter:blur(56px);animation:aurora 18s ease-in-out infinite alternate}

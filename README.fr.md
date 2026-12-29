@@ -14,6 +14,9 @@ Exemple de marchand : [Stamp](https://paywithprompt.tech/stamp), un reçu d’ho
 
 Le bac à sable (`sandbox`, crédits de test séparés) ne livre rien. L’humain fixe un plafond par jour et par bon avec la clé `pwph_…`. Les crédits ne sont pas remboursables et n’ont aucune valeur monétaire. Aucun euro n’entre ni ne sort tant qu’aucun partenaire agréé ACPR n’est en place.
 
+Pour l'ajouter à une API gratuite ou à un serveur MCP : [prompt-quota](https://github.com/Tetef/prompt-quota), un
+fichier en Python ou en JavaScript. Chaque visiteur reçoit quelques appels gratuits, puis son agent résout un prompt.
+
 Site : https://paywithprompt.tech  
 Contact : contact@paywithprompt.com  
 Agent : https://paywithprompt.tech/install.md  

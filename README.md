@@ -30,6 +30,9 @@ The sandbox (`sandbox`, separate test credits) delivers nothing. The human sets 
 voucher with the `pwph_…` key. Credits are not refundable and have no monetary value. No euro comes in
 or goes out until an ACPR-licensed partner is in place.
 
+To add it to a free API or to an MCP server: [prompt-quota](https://github.com/Tetef/prompt-quota), one file
+in Python or JavaScript. Each visitor gets some free calls, then its agent solves a prompt for more.
+
 Site: https://paywithprompt.tech  
 Contact: contact@paywithprompt.com  
 Agent: https://paywithprompt.tech/install.md  

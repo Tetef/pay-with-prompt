@@ -519,6 +519,7 @@ def llms_full_txt(request: Request):
     for route, template, extra in (
         ("/docs", "docs.html", None),
         ("/merchants", "merchants.html", {"code": _merchant_code()}),
+        ("/free-quota", "free_quota.html", None),
         ("/token-users", "token_users.html", None),
     ):
         try:
@@ -553,6 +554,16 @@ def _well_known_mcp() -> dict:
 @app.get("/.well-known/mcp.json", include_in_schema=False)
 def well_known_mcp():
     return JSONResponse(_well_known_mcp(), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/.well-known/glama.json", include_in_schema=False)
+def glama_claim():
+    """The proof the Glama directory asks for: config/glama.json as it is on disk, 404 without it."""
+    path = REPO / "config" / "glama.json"
+    if not path.is_file():
+        raise HTTPException(404, "Not Found")
+    return PlainTextResponse(path.read_text(encoding="utf-8"), media_type="application/json",
+                             headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/.well-known/mcp-registry-auth", include_in_schema=False)
@@ -637,6 +648,12 @@ def _merchant_code() -> dict:
 @app.get("/fr/merchants", response_class=HTMLResponse)
 def merchants_page(request: Request):
     return _page(request, "merchants.html", {"code": _merchant_code()})
+
+
+@app.get("/free-quota", response_class=HTMLResponse)
+@app.get("/fr/free-quota", response_class=HTMLResponse)
+def free_quota_page(request: Request):
+    return _page(request, "free_quota.html")
 
 
 @app.get("/token-users", response_class=HTMLResponse)
@@ -770,6 +787,7 @@ def sitemap_xml(request: Request):
         "/",
         "/docs",
         "/merchants",
+        "/free-quota",
         "/token-users",
         "/stamp",
         "/privacy",
@@ -779,6 +797,7 @@ def sitemap_xml(request: Request):
         "/fr",
         "/fr/docs",
         "/fr/merchants",
+        "/fr/free-quota",
         "/fr/token-users",
         "/fr/stamp",
         "/fr/privacy",
@@ -1315,6 +1334,12 @@ _CHECKOUT_HINT = (
 )
 
 
+RELAY_CAP_MESSAGE = (
+    "the visitors of this merchant have earned the daily cap of payments opened by a merchant's server; "
+    "an agent can still pay by itself (POST /api/v1/checkout without payer)"
+)
+
+
 @app.post("/api/v1/checkout")
 async def checkout_create(request: Request):
     try:
@@ -1330,12 +1355,21 @@ async def checkout_create(request: Request):
     except (TypeError, ValueError):
         return _fail("BAD_UNITS", "units must be an integer", 400)
     ip = _client_ip(request)
-    if ip and not store.register_allowed(ip):
+    payer = data.get("payer")
+    if payer is not None:
+        # A merchant's own server opens the payment for one of its visitors.
+        if not isinstance(payer, str) or not 8 <= len(payer) <= 128:
+            return _fail("BAD_PAYER", "payer is a label of 8 to 128 characters, the same for the same visitor", 400)
+        if not store.merchant_key_ok(merchant, request.headers.get("x-merchant-key")):
+            return _fail("MERCHANT_KEY", "payer needs the X-Merchant-Key of this merchant", 403)
+        if not store.register_allowed("relay:" + merchant, store.RELAY_PER_MINUTE):
+            return _fail("RATE", "too many payments started by this merchant in the last minute", 429)
+    elif ip and not store.register_allowed(ip):
         return _fail("RATE", "too many payments started from this network", 429)
     tasks = data.get("tasks", "any")
     if tasks not in ("any", "text"):
         return _fail("BAD_TASKS", 'tasks must be "any" or "text"', 400)
-    result = store.create_checkout(merchant, units, ip=ip, tasks=tasks)
+    result = store.create_checkout(merchant, units, ip=ip, tasks=tasks, payer=payer or "")
     code = result["code"]
     if code == "UNKNOWN_MERCHANT":
         return _fail(code, "unknown merchant", 404)
@@ -1352,6 +1386,8 @@ async def checkout_create(request: Request):
             429,
             {k: result[k] for k in ("cost", "cap", "earned_today")},
         )
+    if code == "RELAY_CAP":
+        return _fail(code, RELAY_CAP_MESSAGE, 429, {k: result[k] for k in ("cost", "cap", "earned_today")})
     if code == "NONE_LEFT":
         return _fail(code, "no open prompt left for this network today", 404)
     return {"ok": True, **result, "hint": _CHECKOUT_HINT, "permission": NO_PERMISSION}
@@ -1395,6 +1431,8 @@ async def checkout_answer(request: Request):
         return _fail(code, "too many wrong answers; start a new payment", 429, extra)
     if code == "EARN_CAP":
         return _fail(code, "daily live credit cap reached for this network", 429, extra)
+    if code == "RELAY_CAP":
+        return _fail(code, RELAY_CAP_MESSAGE, 429, extra)
     if code == "NONE_LEFT":
         return _fail(code, "no open prompt left for this network today", 404, extra)
     body = {"ok": True, **result}
