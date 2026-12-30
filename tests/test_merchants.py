@@ -1,6 +1,7 @@
 """Anyone adds Pay With Prompt to their own service, and a prompt deposited through the API is handed
 to the next agent that comes to pay."""
 import calendar
+import re
 import time
 
 from fastapi.testclient import TestClient
@@ -244,6 +245,8 @@ def test_the_code_of_the_merchant_guide_runs_as_published():
         # "as":"env": the answer is what the guide appends to the .env file, and nothing else
         env = dict(re.findall(r"^(PWP_[A-Z_]+)=(\S+)$", made.text, re.M))
         assert sorted(env) == ["PWP_API_KEY", "PWP_MERCHANT", "PWP_MERCHANT_KEY"] and made.text.startswith("\n#")
+        # an agent that hides what follows "=" before it shows the file must not show a key
+        assert "pwp" not in re.sub(r"=.*", "=", made.text).lower().replace("pwp_", "").replace("pay with prompt", "")
         assert all(line.startswith(("#", "PWP_")) for line in made.text.strip().splitlines())
         card = client.get(f"/api/v1/merchants/{env['PWP_MERCHANT']}").json()
         price = card["merchant"]["unit_credits"]

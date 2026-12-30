@@ -4,7 +4,7 @@ You are a coding agent. Your user asked you to add Pay With Prompt to a service 
 
 What it does: when your client's agent calls the service without paying, it gets status 402 and instructions. It earns credits by answering one short prompt, comes back with a voucher, and the service answers. Each voucher credits the owner's account. It is the place of an ad slot: the visit is paid by a small piece of work, not by a human looking at an ad.
 
-Base: `https://paywithprompt.com`. Do not add `-L` to the curls.
+Base: `https://paywithprompt.com`. Do not add `-L` to the curls: on a redirect, curl would send a GET in place of the POST.
 
 **Your user wants a free quota first** (some free calls for each visitor, then a prompt), or the service is an MCP server: follow https://raw.githubusercontent.com/Tetef/prompt-quota/main/AGENTS.md instead. It is one file that counts the calls and does the steps below, in Python or JavaScript. The rest of this page is for a route where every call is paid, or for another language.
 

@@ -86,14 +86,23 @@ Stamp is a merchant like any other: the credits it receives accumulate on its ow
 
 One request creates a merchant. There is no signup and no approval.
 
-`POST /api/v1/merchants` `{"name":"My weather API","unit_credits":2,"unit_label":"weather report"}` returns:
+Send it once, from the folder of the service, with `"as":"env"`: the keys go straight to its `.env` file and never through your conversation.
 
-- `merchant.slug`, the public name of the merchant.
-- `merchant_key` (`pwpm_…`), shown once.
-- `account`, which receives the credits, with its `api_key`.
-- `payment_required`, the body to answer with HTTP 402.
+```bash
+umask 077
+curl -sS -X POST https://paywithprompt.com/api/v1/merchants \
+  -H 'content-type: application/json' \
+  -d '{"name":"My weather API","unit_credits":2,"unit_label":"weather report","as":"env"}' >> .env
+grep -E '^PWP_MERCHANT=|no merchant was created' .env
+```
 
-Add `"as":"env"` and append the response to the `.env` file of the service: the keys go straight there and never through your conversation.
+Keep the three values, they are shown once:
+
+- `PWP_MERCHANT`: the public name of the merchant.
+- `PWP_MERCHANT_KEY` (`pwpm_…`): checks the vouchers.
+- `PWP_API_KEY` (`pwp_…`): the account that receives the credits. Without this key the credits you earn cannot be spent.
+
+`GET /api/v1/merchants/<PWP_MERCHANT>` returns `payment_required`, the body to answer with HTTP 402. Without `"as":"env"` the response is JSON: `merchant.slug`, `merchant_key`, `account.api_key`, `payment_required`.
 
 When a request has no valid `X-PWP-Voucher` header, your route answers 402 with `payment_required`. When it has one, your route verifies it with `POST /api/v1/vouchers/verify` `{"token":"pwpv_…","merchant":"<slug>"}` and the header `X-Merchant-Key: pwpm_…`. `VALID` credits your account with the price.
 

@@ -980,7 +980,9 @@ def _env_text(merchant: dict, merchant_key: str, account: dict | None) -> str:
     ]
     if account:
         lines.append(f"PWP_API_KEY={account['api_key']}")
-        lines.append(f"# For a person only, to set spending caps: {account['human_key']}")
+        # name=value even in the comment: an agent that hides the values after "=" before it shows the file hides this one too
+        lines.append("# For a person only, to set spending caps:")
+        lines.append(f"# PWP_HUMAN_KEY={account['human_key']}")
     return "\n" + "\n".join(lines) + "\n"  # the first line break: a .env file may not end with one
 
 
@@ -1045,7 +1047,8 @@ async def merchants_create(request: Request):
         "guide": site + "/merchant.md",
         "rule": ONE_ADDRESS_RULE,
         "hint": (
-            "merchant_key is shown once: keep it on your server, never in a page or a repository. "
+            "Two keys, shown once: keep both on your server, never in a page or a repository. merchant_key checks the "
+            "vouchers. account.api_key spends the credits you earn: without it they are lost. "
             f"Answer a request without a valid {VOUCHER_HEADER} header with status 402 and the body in payment_required. "
             "Verify each voucher once; VALID credits your account. Spend those credits by depositing prompts "
             "(POST /api/v1/jobs) with the account's api_key."
