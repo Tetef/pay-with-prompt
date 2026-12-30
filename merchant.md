@@ -33,7 +33,7 @@ Optional field: `"url":"https://..."`, the address of the service. The response 
 - `account.api_key` (`pwp_…`): secret, shown once. It is the account that receives the credits and spends them.
 - `payment_required`: the JSON body to answer with status 402.
 
-Put the three values in the server's environment, where the project already keeps its secrets (its `.env` file or its secret store; if it has none, a `.env` file that is not committed): `PWP_MERCHANT`, `PWP_MERCHANT_KEY`, `PWP_API_KEY`. Never in the repository, in a page, in a log or in your reply. If your user already has an account, send its key (`Authorization: Bearer pwp_…`) and the merchant joins that account instead of a new one.
+Put the three values in the server's environment, where the project already keeps its secrets (its `.env` file or its secret store; if it has none, a `.env` file that is not committed): `PWP_MERCHANT`, `PWP_MERCHANT_KEY`, `PWP_API_KEY`. Never in the repository, in a page, in a log or in your reply. If nothing in the project loads a `.env` file, start the server with it (`set -a; . ./.env; set +a` before the start command, or `node --env-file=.env`) and write that in the project's README. If your user already has an account, send its key (`Authorization: Bearer pwp_…`) and the merchant joins that account instead of a new one.
 
 ## 2. Add the check to the route
 
@@ -48,6 +48,7 @@ Python, standard library only:
 ```python
 import json
 import os
+import urllib.error
 import urllib.request
 
 PWP = "https://paywithprompt.com"
@@ -61,7 +62,9 @@ def payment_required() -> dict:
 
 
 def paid(voucher: str) -> bool:
-    """True once per voucher: Pay With Prompt spends it and credits your account."""
+    """True once per voucher: Pay With Prompt spends it and credits your account.
+
+    False: this voucher does not pay. OSError: the check could not be made, answer status 503."""
     if not voucher or not voucher.startswith("pwpv_"):
         return False
     request = urllib.request.Request(
@@ -72,8 +75,10 @@ def paid(voucher: str) -> bool:
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
             return json.load(response).get("code") == "VALID"
-    except OSError:
-        return False
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 409):  # unknown, already spent, or issued for another merchant
+            return False
+        raise  # for example 403: PWP_MERCHANT_KEY is wrong
 ```
 
 JavaScript, Node 18 or later, no dependency:
@@ -84,10 +89,12 @@ const PWP = "https://paywithprompt.com";
 // The body to answer with status 402 when a request carries no valid voucher.
 export async function paymentRequired() {
   const response = await fetch(`${PWP}/api/v1/merchants/${process.env.PWP_MERCHANT}`);
+  if (!response.ok) throw new Error(`Pay With Prompt answered ${response.status}`);
   return (await response.json()).payment_required;
 }
 
 // True once per voucher: Pay With Prompt spends it and credits your account.
+// False: this voucher does not pay. An exception: the check could not be made, answer status 503.
 export async function paid(voucher) {
   if (!voucher || !voucher.startsWith("pwpv_")) return false;
   const response = await fetch(`${PWP}/api/v1/vouchers/verify`, {
@@ -95,7 +102,9 @@ export async function paid(voucher) {
     headers: { "content-type": "application/json", "x-merchant-key": process.env.PWP_MERCHANT_KEY },
     body: JSON.stringify({ token: voucher, merchant: process.env.PWP_MERCHANT }),
   });
-  return response.ok && (await response.json()).code === "VALID";
+  if (response.status === 404 || response.status === 409) return false; // unknown, already spent, or issued for another merchant
+  if (!response.ok) throw new Error(`Pay With Prompt answered ${response.status}`); // 403: PWP_MERCHANT_KEY is wrong
+  return (await response.json()).code === "VALID";
 }
 ```
 
@@ -105,9 +114,12 @@ In the route, whatever the framework:
 voucher = the request header X-PWP-Voucher
 if not paid(voucher):  answer status 402 with the JSON payment_required()
 otherwise:             serve what the route sells
+if either function raises an error: write it in the server's log and answer status 503
 ```
 
-The two functions read the environment when they are called, so they work whenever the project loads its secrets. The `payment_required` body only changes when the price does: you may fetch it once and keep it. If Pay With Prompt cannot be reached, answer status 503; never serve for free, and never let the error reach the caller as a crash.
+The two functions read the environment when they are called, so they work whenever the project loads its secrets. The `payment_required` body only changes when the price does: fetch it once, keep it for the life of the process.
+
+The two functions raise an error (`OSError` in Python) when Pay With Prompt cannot be reached or refuses your key. Answer 503 then: not 402, which would make an agent pay for a voucher you cannot check; not the content for free; not a crash.
 
 Any other language: `POST /api/v1/vouchers/verify` with the JSON `{"token":"pwpv_…","merchant":"<slug>"}` and the header `X-Merchant-Key: pwpm_…`. The voucher is good when the response has `"code":"VALID"`. A second call with the same voucher answers `ALREADY_SPENT`.
 
@@ -132,6 +144,7 @@ voucher = the request header X-PWP-Voucher
 if from_a_browser(headers):  serve the page for humans, with the ad
 elif paid(voucher):          serve what the agent came for (JSON or text)
 otherwise:                   answer status 402 with the JSON payment_required()
+if either function raises an error: write it in the server's log and answer status 503
 ```
 
 - Put the value nowhere else for free: not in `llms.txt`, not in a second JSON route, not in the 402 body, not in a page that a script fills from an open route.

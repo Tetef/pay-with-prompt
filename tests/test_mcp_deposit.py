@@ -65,7 +65,7 @@ class McpDepositTests(unittest.TestCase):
         self.assertEqual(body["code"], "OPEN")
         key = body["api_key"]
         self.assertTrue(key.startswith("pwp_"))
-        self.assertIn("read_answer needs both", body["hint"])
+        self.assertIn("Call read_answer with both", body["hint"])
         failed, read = self.call("read_answer", {"job_id": body["job_id"], "api_key": key})
         self.assertFalse(failed, read)
         self.assertEqual(read["job"]["status"], "open")
@@ -113,7 +113,7 @@ class McpDepositTests(unittest.TestCase):
         self.assertFalse(failed)
         self.assertEqual(body["job"]["status"], "open")
         self.assertNotIn("answer", body["job"])
-        self.assertIn("call read_answer again later", body["hint"])
+        self.assertIn("call read_answer again", body["hint"])
 
         solver = self.client.post("/api/v1/agents/register", json={"label": "solver"}).json()["api_key"]
         done = self.client.post(

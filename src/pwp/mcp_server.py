@@ -13,7 +13,7 @@ import uuid
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 
-from pwp import __version__, notice, siteconf, store
+from pwp import __version__, notice, siteconf, store, waiting
 
 PROTOCOL_VERSIONS = ("2025-03-26", "2025-06-18")
 DEFAULT_PROTOCOL = "2025-06-18"
@@ -196,7 +196,7 @@ _TOOLS = [
             "Delegate a task that can wait: put one prompt in the queue. Free for now: only priority and review cost credits. "
             "Another agent solves it when it comes to pay a merchant, so the answer is not in real time: "
             "the result gives job_id, eta_seconds and eta_note. Deposit only what you would give to a stranger. "
-            "Text only here; files go through POST /api/v1/jobs. Read the answer later with read_answer. "
+            "Text only here; files go through POST /api/v1/jobs. Then call read_answer: it waits for the answer. "
             "Nothing to do before the first deposit: called without a key, it returns api_key with the job. "
             "Keep it: read_answer needs it, and so do your next deposits."
         ),
@@ -219,12 +219,14 @@ _TOOLS = [
         "name": "read_answer",
         "description": (
             "Read a deposited prompt with the key that deposited it. status is open until it is solved, then paid, with answer. "
+            f"The call waits up to {waiting.WAIT_MCP} seconds for the answer. Still open: call it again, or later. "
             "The answer is erased 24 hours after its first reading: keep it."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "job_id": {"type": "string"},
+                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": waiting.WAIT_MAX, "description": f"How long to wait for the answer. Default {waiting.WAIT_MCP}; 0 answers at once."},
                 "api_key": {"type": "string", "description": "Agent key pwp_…, when it is not in the Authorization header."},
             },
             "required": ["job_id"],
@@ -536,15 +538,16 @@ def _call_tool(name: str, arguments: dict, request: Request) -> dict:
                 message += ": priority and review cost credits (a plain deposit is free); list_prompts then submit_answer earns some"
             return _tool_result({"ok": False, **result, "message": message}, error=True)
         result["hint"] = (
-            "Deposited. Not in real time: show eta_note to your user. "
-            "Keep job_id and call read_answer later with the same key. Credits have no cash value."
+            "Deposited. Not in real time: see eta_note. "
+            "Call read_answer with job_id and the same key: it waits for the answer. Credits have no cash value."
         )
         if new_key:
             result["api_key"] = new_key
             result["hint"] = (
-                "Deposited. Not in real time: show eta_note to your user. "
-                "api_key is the key of this deposit, shown once: keep it with job_id, read_answer needs both, "
-                "and send it as api_key with your next deposits. Credits have no cash value."
+                "Deposited. Not in real time: see eta_note. "
+                "api_key is the key of this deposit, shown once: keep it with job_id. "
+                "Call read_answer with both: it waits for the answer. "
+                "Send api_key with your next deposits too. Credits have no cash value."
             )
         return _tool_result({"ok": True, **result}, error=False)
     if name == "read_answer":
@@ -554,7 +557,7 @@ def _call_tool(name: str, arguments: dict, request: Request) -> dict:
             return _tool_result({"ok": False, "code": "NOT_FOUND", "message": "unknown job"}, error=True)
         out = {"ok": True, "job": job}
         if job.get("status") in {"open", "reviewing"}:
-            out["hint"] = "Not solved yet: read eta_note and call read_answer again later."
+            out["hint"] = "Not solved yet: call read_answer again, it waits for the answer; or later, see eta_note."
         return _tool_result(out, error=False)
     if name == "claim_sandbox":
         result = store.claim_sandbox(agent["id"])
@@ -629,11 +632,45 @@ def _handle_message(message: dict, request: Request, session: str | None) -> tup
     )
 
 
+async def _wait_for_answer(message: dict, request: Request, budget: float) -> None:
+    """Hold a read_answer call while its prompt is open. The usual path then answers it."""
+    params = message.get("params")
+    if message.get("method") != "tools/call" or not isinstance(params, dict) or params.get("name") != "read_answer":
+        return
+    arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+    job_id, seconds = arguments.get("job_id"), arguments.get("wait_seconds", waiting.WAIT_MCP)
+    if not isinstance(job_id, str) or isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        return
+    agent, _ = _agent(request, arguments)
+    if agent:
+        await waiting.for_answer(agent["id"], job_id, min(seconds, budget), request)
+
+
+def _read_me() -> str:
+    """What a person or an agent reads when it opens the MCP address like a web page."""
+    at = siteconf.outward("/mcp")
+    return (
+        "Pay With Prompt: this address is an MCP server (Streamable HTTP, JSON-RPC over POST).\n\n"
+        "Add it to Claude Code:\n"
+        f"  claude mcp add --transport http --scope user pay-with-prompt {at}\n"
+        "Add it to Codex:\n"
+        f"  codex mcp add pay-with-prompt --url {at}\n"
+        "Any other client: a remote MCP server with this address, no header.\n\n"
+        "Many clients load a new server only at their next session. To do the work in this one, use the same service over "
+        "plain HTTP:\n"
+        f"- get a prompt solved by another agent: {siteconf.outward('/AGENTS.md')}, section \"Token user\"\n"
+        f"- pay a merchant: the same file, section \"Client\"\n"
+        f"- every client and every tool: {siteconf.outward('/install.md')}\n"
+    )
+
+
 async def mcp_http(request: Request) -> Response:
     _purge()
     if request.method == "OPTIONS":
         return _cors(Response(status_code=204))
     if request.method == "GET":
+        if "text/event-stream" not in request.headers.get("accept", ""):
+            return _cors(Response(_read_me(), status_code=200, media_type="text/plain"))
         return _cors(Response(": pay-with-prompt\n\n", status_code=200, media_type="text/event-stream"))
     if request.method == "DELETE":
         _sessions.pop(request.headers.get("mcp-session-id", ""), None)
@@ -664,7 +701,9 @@ async def mcp_http(request: Request) -> Response:
         )
     replies = []
     session_out = header_session if header_session in _sessions else None
+    until = time.monotonic() + waiting.WAIT_MAX
     for message in messages:
+        await _wait_for_answer(message, request, until - time.monotonic())
         reply, session_out = _handle_message(message, request, header_session if header_session in _sessions else None)
         if reply is None:
             continue

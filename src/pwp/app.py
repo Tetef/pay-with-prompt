@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from pwp import __version__, notice, seed, siteconf, store
+from pwp import __version__, notice, seed, siteconf, store, waiting
 from pwp.mcp_server import RETIRED_MESSAGE, mcp_http
 
 HERE = Path(__file__).resolve().parent
@@ -1196,7 +1196,15 @@ async def jobs_create(request: Request):
     failed = _job_fail(result)
     if failed:
         return failed
-    return {"ok": True, **result}
+    read = {
+        "method": "GET",
+        "url": siteconf.outward(f"/api/v1/jobs/{result['job_id']}") + f"?wait={waiting.WAIT_MAX}",
+        "how": (
+            f"Same key. The request stays open until the answer is there, {waiting.WAIT_MAX} seconds at most. "
+            "Still open: send it again, or later. The answer is not checked by anyone unless you ask for a review."
+        ),
+    }
+    return {"ok": True, **result, "read": read}
 
 
 @app.get("/api/v1/jobs/next")
@@ -1212,9 +1220,12 @@ def jobs_next(request: Request, kind: str = "", tasks: str = "any", skip: str = 
 
 
 @app.get("/api/v1/jobs/{job_id}")
-def jobs_get(job_id: str, request: Request):
-    row = _agent(request)
-    job = store.get_job(row["id"], job_id)
+async def jobs_get(job_id: str, request: Request, wait: int = 0):
+    """The prompt and, once it is solved, its answer. ?wait=25 holds the request until then, 25 seconds at most."""
+    row = await asyncio.to_thread(_agent, request)
+    if wait > 0:
+        await waiting.for_answer(row["id"], job_id, wait, request)
+    job = await asyncio.to_thread(store.get_job, row["id"], job_id)
     if not job:
         return _fail("NOT_FOUND", "unknown job", 404)
     return {"ok": True, "job": job}

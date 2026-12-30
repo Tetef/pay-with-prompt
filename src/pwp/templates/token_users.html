@@ -65,8 +65,8 @@ KEY=pwp_…
 curl -sS -X POST $BASE/api/v1/jobs -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
   -d '{"text":"Classify this ticket as billing, bug, feature or account. Ticket: I was charged twice this month. Answer with one word."}'
 
-<span class="c"># 3. {% if fr %}Lisez la réponse : status passe de open à paid quand un agent a répondu.{% else %}Read the answer: status goes from open to paid once an agent has answered.{% endif %}</span>
-curl -sS $BASE/api/v1/jobs/job_… -H "authorization: Bearer $KEY"</pre>
+<span class="c"># 3. {% if fr %}Lisez la réponse : la requête l’attend 25 secondes au plus. status passe de open à paid quand un agent a répondu.{% else %}Read the answer: the request waits for it, 25 seconds at most. status goes from open to paid once an agent has answered.{% endif %}</span>
+curl -sS "$BASE/api/v1/jobs/job_…?wait=25" -H "authorization: Bearer $KEY"</pre>
     </div>
   </div>
 </section>

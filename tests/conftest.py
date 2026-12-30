@@ -26,3 +26,7 @@ def _deposit_rule(request, monkeypatch):
     tests written for it keep checking it: their module says `pytestmark = pytest.mark.paid_deposit`."""
     monkeypatch.setattr(store, "DEPOSIT_FREE", request.node.get_closest_marker("paid_deposit") is None)
 
+
+from pwp import waiting  # noqa: E402
+
+waiting.WAIT_MCP = 0  # read_answer holds the call in production; tests/test_waiting.py covers it

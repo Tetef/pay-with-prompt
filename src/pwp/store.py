@@ -1957,6 +1957,17 @@ def next_job(agent_id: str, kind: str = "", text_only: bool = False, skip: tuple
     return public
 
 
+def job_waits(agent_id: str, job_id: str) -> bool:
+    """True while a prompt deposited by this account has no final answer. Reads nothing else, marks nothing."""
+    with _lock:
+        c = _conn()
+        try:
+            row = c.execute("SELECT status FROM jobs WHERE id=? AND buyer_id=?", (job_id, agent_id)).fetchone()
+        finally:
+            c.close()
+    return bool(row) and row["status"] in {"open", "reviewing"}
+
+
 def get_job(agent_id: str, job_id: str) -> dict | None:
     with _lock:
         c = _conn()

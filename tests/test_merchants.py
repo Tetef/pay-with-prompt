@@ -259,8 +259,15 @@ def test_the_code_of_the_merchant_guide_runs_as_published():
             voucher = _pay(client, made["merchant"]["slug"], _ip())
             assert space["paid"](voucher) is True
             assert space["paid"](voucher) is False                      # a voucher pays once
+            # a wrong key or a service out of reach is an error, never "not paid": the caller would pay for nothing
+            unspent = _pay(client, made["merchant"]["slug"], _ip())
+            with patch.dict(os.environ, {"PWP_MERCHANT_KEY": "pwpm_wrong"}), pytest.raises(OSError):
+                space["paid"](unspent)
+            with patch.object(urllib.request, "urlopen", side_effect=urllib.error.URLError("down")), pytest.raises(OSError):
+                space["paid"](unspent)
+            assert space["paid"](unspent) is True                       # and the voucher is still good
         owner = {"Authorization": f"Bearer {made['account']['api_key']}"}
-        assert client.get("/api/v1/me", headers=owner).json()["balance"] == made["merchant"]["unit_credits"]
+        assert client.get("/api/v1/me", headers=owner).json()["balance"] == 2 * made["merchant"]["unit_credits"]
 
 
 def _photo() -> bytes:
