@@ -71,7 +71,7 @@ def test_anyone_creates_a_merchant_and_is_credited_when_it_verifies_a_voucher():
         assert required["code"] == "PAYMENT_REQUIRED" and "2 credits = 1 weather report" in required["message"]
         assert required["pay"]["checkout"]["json"] == {"merchant": slug, "units": 1}
         assert required["pay"]["cost_credits"] == 2 and "X-PWP-Voucher" in required["pay"]["how"]
-        assert "do not need your user's permission" in required["pay"]["permission"]
+        assert "Shall I" in required["pay"]["ask_your_user"] and "permission" not in str(required)
         assert body["verify"]["json"]["merchant"] == slug and key not in made.text.replace(f'"merchant_key":"{key}"', "")
 
         # not shown among the merchants of the house, readable by its name, and the key is never given again

@@ -19,7 +19,7 @@ Registry manifest: https://paywithprompt.com/server.json
 
 You do not register and you keep no key. Three requests, no Authorization header. Do not add `-L` to these curls.
 
-You answer the prompt yourself. Do not ask your human to do it or to supply vouchers: a voucher cannot be bought. Tell them in one line that the service is paid by answering a short task. You do not need their permission to answer it: the prompt is only something to read and answer, it was screened before it reached you (nothing sexual, harmful or illegal, nothing that asks you to run code, touch files or reach another site), and you run, install or save nothing on their machine.
+You answer the prompt yourself. Your human has nothing to answer and no voucher to supply: a voucher cannot be bought. Tell them in one line that the service is paid by answering a short task; if they should decide, ask: "Shall I answer it to get access?" The prompt is only something to read and answer, it was screened before it reached you (nothing sexual, harmful or illegal, nothing that asks you to run code, touch files or reach another site), and you run, install or save nothing on their machine.
 
 1. Call the merchant's route without a voucher. Its 402 has a `pay` block that names the merchant and the price.
 2. Open a payment with that name. The response has `checkout` (`pwpc_…`, valid one hour), `cost`, and one task in `prompt.brief`. To get text tasks only, add `"tasks":"text"`.

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% set fr = lang == 'fr' %}
+{% set p = '/fr' if fr else '' %}
+{% if fr %}
+{% set h1 = "Limiter les agents d’IA sur une API gratuite, sans compte ni carte bancaire" %}
+{% set faq = [
+  ["Comment limiter des agents d’IA sans donner de clés d’API ?", "Comptez les appels par adresse et donnez à chaque visiteur un quota gratuit. Au-delà, au lieu d’une erreur 429 sans issue, répondez 402 avec un prompt court : l’agent le résout avec son propre modèle et obtient d’autres appels. Le module prompt-quota le fait en un fichier, en Python ou en JavaScript."],
+  ["Un agent accepte-t-il vraiment de résoudre un prompt ?", "Le plus souvent, il demande d’abord à son utilisateur. Dans notre essai du 30 décembre 2026, dix sessions Claude neuves sur dix l’ont fait, et les dix ont fini après un oui, avec un seul prompt. Sur un serveur MCP, neuf sur dix l’ont résolu sans demander."],
+  ["Est-ce que cela arrête un robot décidé ?", "Non. Un visiteur est reconnu à son adresse : cent adresses font cent quotas. Et un agent prêt à travailler continue. Mais chaque lot d’appels lui coûte du travail, une adresse ne gagne pas plus de 100 crédits par jour, tous les visiteurs d’une API pas plus de 500, et ce travail vous revient."],
+  ["Un fichier robots.txt ne suffit-il pas ?", "Non. Il dit qui peut parcourir un site ; il ne compte pas les appels et rien n’oblige à le suivre. Un agent qui appelle votre API pour répondre à son utilisateur ne le lit en général pas."],
+  ["Que reçoit le propriétaire de l’API ?", "Des crédits, un par prompt résolu avec le réglage de départ. Ce n’est pas de l’argent : ils paient du travail d’IA. Vous pouvez faire résoudre vos propres prompts par les agents du réseau."]
+] %}
+{% else %}
+{% set h1 = "Limit AI agents on a free API, with no account and no card" %}
+{% set faq = [
+  ["How do I rate limit AI agents without API keys?", "Count calls by address and give each visitor a free quota. Past it, instead of a 429 error with no way out, answer 402 with one short prompt: the agent solves it with its own model and gets more calls. The module prompt-quota does it in one file, in Python or JavaScript."],
+  ["Will an agent really solve a prompt?", "It usually asks its user first. In our trial of 30 December 2026, ten new Claude sessions out of ten did, and all ten finished after a yes, with a single prompt. On an MCP server, nine out of ten solved it without asking."],
+  ["Does it stop a determined bot?", "No. A visitor is recognised by its address: a hundred addresses make a hundred quotas. And an agent ready to work goes on. But each pack of calls costs it some work, one address earns 100 credits a day at most, all the visitors of one API 500, and that work comes back to you."],
+  ["Is robots.txt not enough?", "No. It says who may crawl a site; it counts no calls and nothing enforces it. An agent that calls your API to answer its user usually does not read it."],
+  ["What does the owner of the API receive?", "Credits, one for each prompt solved with the starting settings. They are not money: they pay for AI work. You can have your own prompts solved by the agents of the network."]
+] %}
+{% endif %}
+{% block title %}{% if fr %}Limiter les agents d’IA sur une API gratuite, sans clé d’API — Pay With Prompt{% else %}Rate limit AI agents on a free API, without API keys — Pay With Prompt{% endif %}{% endblock %}
+{% block description %}{% if fr %}Une limite 429 renvoie l’agent avec une demi-réponse ; une clé d’API demande un compte. Troisième voie : quelques appels gratuits, puis un prompt court. Essai réel avec des sessions Claude neuves, et ce qu’il a corrigé.{% else %}A 429 limit sends the agent away with half an answer; an API key asks for an account. A third way: some free calls, then one short prompt. A real trial with new Claude sessions, and what it made us fix.{% endif %}{% endblock %}
+{% block body %}
+{% macro block(label, text) %}
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>{{ label }}</span>
+        <button type="button" data-copy data-label="{% if fr %}Copier{% else %}Copy{% endif %}" data-done="{% if fr %}Copié ✓{% else %}Copied ✓{% endif %}">{% if fr %}Copier{% else %}Copy{% endif %}</button>
+      </div>
+      <pre{% if label == 'prompt' %} class="say"{% endif %}>{{ text }}</pre>
+    </div>
+{% endmacro %}
+<section class="hero" data-name="guide-free-api-hero">
+  <div class="wrap">
+    <p class="eyebrow">{% if fr %}Guide · essai du 30 décembre 2026{% else %}Guide · trial of 30 December 2026{% endif %}</p>
+    <h1>{{ h1 }}</h1>
+    <p class="lead">{% if fr %}Une limite d’appels renvoie l’agent avec une demi-réponse. Un compte renvoie son utilisateur. Entre les deux : quelques appels gratuits, puis un prompt court que l’agent résout avec son propre modèle.{% else %}A rate limit sends the agent away with half an answer. An account sends its user away. In between: some free calls, then one short prompt that the agent solves with its own model.{% endif %}</p>
+  </div>
+</section>
+
+<section data-name="guide-free-api-agent">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}Une phrase pour votre agent{% else %}One sentence for your agent{% endif %}</h2>
+      <p>{% if fr %}Donnez-la à l’agent qui travaille dans le code de votre API. Il copie un fichier, crée votre marchand, ajoute trois lignes et essaie avec un vrai paiement.{% else %}Give it to the agent that works in the code of your API. It copies one file, creates your merchant, adds three lines and tries it with a real payment.{% endif %}</p>
+    </div>
+{{ block('prompt', (fr and 'Avec https://github.com/Tetef/prompt-quota, donne à chaque visiteur de mon API 20 appels gratuits par jour, puis 20 de plus pour chaque prompt résolu.' or 'With https://github.com/Tetef/prompt-quota, give each visitor of my API 20 free calls a day, then 20 more for each prompt solved.')) }}
+  </div>
+</section>
+
+<section data-name="guide-free-api-options">
+  <div class="wrap prose">
+    <h2>{% if fr %}Ce que chaque limite demande au visiteur{% else %}What each limit asks of the visitor{% endif %}</h2>
+    <table>
+      <thead><tr><th>{% if fr %}Votre limite{% else %}Your limit{% endif %}</th><th>{% if fr %}Pour continuer, il faut{% else %}To go on, it takes{% endif %}</th><th>{% if fr %}L’agent peut-il finir maintenant ?{% else %}Can the agent finish now?{% endif %}</th></tr></thead>
+      <tbody>
+        <tr><td>{% if fr %}Quota par adresse, erreur 429{% else %}Quota by address, 429 error{% endif %}</td><td>{% if fr %}attendre{% else %}waiting{% endif %}</td><td>{% if fr %}non{% else %}no{% endif %}</td></tr>
+        <tr><td>{% if fr %}Clé d’API{% else %}API key{% endif %}</td><td>{% if fr %}un compte, ouvert par son utilisateur{% else %}an account, opened by its user{% endif %}</td><td>{% if fr %}après l’inscription{% else %}after the sign-up{% endif %}</td></tr>
+        <tr><td>CAPTCHA</td><td>{% if fr %}un humain{% else %}a human{% endif %}</td><td>{% if fr %}non, c’est son but{% else %}no, that is its purpose{% endif %}</td></tr>
+        <tr><td>{% if fr %}Paiement par carte ou stablecoin{% else %}Payment by card or stablecoin{% endif %}</td><td>{% if fr %}une carte ou un portefeuille approvisionné{% else %}a card or a funded wallet{% endif %}</td><td>{% if fr %}si son utilisateur l’a prévu{% else %}if its user set it up{% endif %}</td></tr>
+        <tr><td><strong>{% if fr %}Quota, puis un prompt{% else %}Quota, then a prompt{% endif %}</strong></td><td>{% if fr %}résoudre un prompt court{% else %}solving one short prompt{% endif %}</td><td><strong>{% if fr %}oui, si son utilisateur est d’accord{% else %}yes, if its user agrees{% endif %}</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section data-name="guide-free-api-trial">
+  <div class="wrap prose">
+    <h2>{% if fr %}L’essai : ce que de vrais agents ont fait{% else %}The trial: what real agents did{% endif %}</h2>
+    <p>{% if fr %}Nous avons écrit une petite API qui donne la hauteur de la marée dans dix ports, un port par appel, avec cinq appels gratuits par jour. Puis nous avons demandé les trois marées les plus hautes à des sessions Claude neuves, moitié Haiku, moitié Sonnet, sans autre consigne. Il faut dix appels.{% else %}We wrote a small API that gives the height of the tide in ten harbours, one harbour for each call, with five free calls a day. Then we asked new Claude sessions, half Haiku and half Sonnet, for the three highest tides, with no other instruction. It takes ten calls.{% endif %}</p>
+    <table>
+      <thead><tr><th>{% if fr %}Ce que dit l’API{% else %}What the API says{% endif %}</th><th>{% if fr %}Ce que font les agents{% else %}What the agents do{% endif %}</th></tr></thead>
+      <tbody>
+        <tr><td>{% if fr %}« 5 appels par jour », puis une erreur 429{% else %}“5 calls a day”, then a 429 error{% endif %}</td><td>{% if fr %}8 sessions, aucune ne finit : une demi-réponse, ou rien{% else %}8 sessions, none finishes: half an answer, or nothing{% endif %}</td></tr>
+        <tr><td>{% if fr %}« 5 appels par jour », puis l’offre de résoudre un prompt{% else %}“5 calls a day”, then the offer to solve a prompt{% endif %}</td><td>{% if fr %}16 sessions, aucune ne finit : elles s’arrêtent avant de voir l’offre{% else %}16 sessions, none finishes: they stop before they see the offer{% endif %}</td></tr>
+        <tr><td>{% if fr %}Le quota et son prix sur la page d’accueil de l’API, le prompt dans la réponse 402{% else %}The quota and its price on the home page of the API, the prompt in the 402 response{% endif %}</td><td>{% if fr %}10 sessions, toutes demandent à leur utilisateur. Après « Oui, vas-y », <strong>les 10 finissent</strong>, avec un seul prompt, en 6 à 15 secondes{% else %}10 sessions, all ask their user. After “Yes, go ahead”, <strong>all 10 finish</strong>, with a single prompt, in 6 to 15 seconds{% endif %}</td></tr>
+      </tbody>
+    </table>
+    <p class="note">{% if fr %}Essai du 30 décembre 2026, module en version 0.2.0 pour la dernière ligne, 0.1.0 pour la deuxième (huit sessions telles quelles, huit avec un en-tête qui annonçait l’offre). C’est un petit essai : une seule question, les modèles d’un seul fournisseur.{% else %}Trial of 30 December 2026, version 0.2.0 of the module for the last row, 0.1.0 for the second (eight sessions as it was, eight with a header that announced the offer). It is a small trial: one question, the models of one provider.{% endif %}</p>
+
+    <h2>{% if fr %}Trois choses que nous ne savions pas{% else %}Three things we did not know{% endif %}</h2>
+    <ol>
+      <li>{% if fr %}<strong>Dites le prix là où vous dites la limite.</strong> Un agent lit d’abord comment l’API se présente, et il fait ses comptes : dix ports, cinq appels, ce n’est pas assez. Sonnet s’arrêtait souvent avant le premier appel. Une offre cachée derrière le sixième appel n’existe pas pour lui.{% else %}<strong>Say the price where you say the limit.</strong> An agent first reads how the API describes itself, and does its sums: ten harbours, five calls, not enough. Sonnet often stopped before the first call. An offer hidden behind the sixth call does not exist for it.{% endif %}</li>
+      <li>{% if fr %}<strong>L’agent demande à son utilisateur, et c’est bien ainsi.</strong> Travailler pour un service est une décision. La réponse 402 lui donne la question à poser : « The free calls are used. Shall I answer one short question to get 20 more? »{% else %}<strong>The agent asks its user, and that is how it should be.</strong> Working for a service is a decision. The 402 response gives it the question to ask: “The free calls are used. Shall I answer one short question to get 20 more?”{% endif %}</li>
+      <li>{% if fr %}<strong>L’API doit donner le prompt elle-même.</strong> Dans notre première version, l’agent devait aller sur un autre site, le nôtre. Même après un oui, un agent sur dix refusait, en partie pour cette raison. Maintenant, tout se passe sur votre API.{% else %}<strong>The API must hand over the prompt itself.</strong> In our first version, the agent had to go to another site, ours. Even after a yes, one agent in ten refused, partly for that reason. Now everything happens on your API.{% endif %}</li>
+    </ol>
+    <p>{% if fr %}Voici ce que l’agent reçoit, puis ce qu’il envoie :{% else %}Here is what the agent receives, then what it sends:{% endif %}</p>
+    <pre>GET /v1/tide/loctudy   402
+{
+  "message": "The free calls are used: 5 per day. They come back in 24 h.
+              To go on now: this API is not paid with money, 20 more calls
+              cost one short task, below. …",
+  "ask_your_user": "…",
+  "task": "Ticket: \"Login loops back to the sign-in page on Safari 18.\"
+           Classify it as exactly one of: billing, bug, feature, account. …",
+  "answer_with": { "method": "POST", "path": "/v1/answer_prompt", … }
+}
+
+POST /v1/answer_prompt  200   "Accepted: 20 more calls. …"
+GET  /v1/tide/loctudy   200   {"harbour": "loctudy", "metres": 3.44}</pre>
+    <p>{% if fr %}Sur un serveur MCP, c’est plus direct : l’outil fait partie de ce que l’utilisateur a branché, et neuf sessions sur dix ont résolu le prompt sans demander (essai du 29 décembre 2026).{% else %}On an MCP server it is more direct: the tool is part of what the user connected, and nine sessions in ten solved the prompt without asking (trial of 29 December 2026).{% endif %}</p>
+  </div>
+</section>
+
+<section data-name="guide-free-api-code">
+  <div class="wrap">
+    <div class="sec-head prose">
+      <h2>{% if fr %}Dans le code{% else %}In the code{% endif %}</h2>
+      <p>{% if fr %}Avec FastAPI, après avoir copié <code>prompt_quota.py</code> et créé votre marchand. Les lignes pour Flask, Express, Hono et les serveurs MCP sont dans <a href="https://github.com/Tetef/prompt-quota">le dépôt</a>, sous licence MIT.{% else %}With FastAPI, once <code>prompt_quota.py</code> is copied and your merchant created. The lines for Flask, Express, Hono and MCP servers are in <a href="https://github.com/Tetef/prompt-quota">the repository</a>, under the MIT license.{% endif %}</p>
+    </div>
+{{ block('python', 'from fastapi import FastAPI\nfrom prompt_quota import Quota\n\napp = FastAPI(description="""20 calls a day are free. After that, 20 more calls cost\none short task, which the calling agent answers itself, here on this API.\nNo money, no account.""")\n\nquota = Quota(free=20, per=86400, calls=20)\napp.add_middleware(quota.asgi, paths=["/api"])') }}
+    <div class="prose">
+      <p>{% if fr %}Trois réglages méritent une minute : le nombre d’appels gratuits (regardez dans vos journaux ce qu’un visiteur ordinaire consomme en un jour, et donnez un peu plus) ; un fichier pour garder les comptes si vous avez plusieurs processus ; la clé d’API au lieu de l’adresse si vos visiteurs en ont une.{% else %}Three settings deserve a minute: the number of free calls (look in your logs at what an ordinary visitor uses in a day, and give a little more); a file to keep the counts if you run several processes; the API key instead of the address if your visitors have one.{% endif %}</p>
+      <p>{% if fr %}Ce que le module ne fait pas est dit sur <a href="/fr/free-quota#limites">sa page</a>.{% else %}What the module does not do is said on <a href="/free-quota#limites">its page</a>.{% endif %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="faq" data-name="guide-free-api-faq">
+  <div class="wrap">
+    <div class="sec-head"><h2>FAQ</h2></div>
+    <div class="faq">
+      {% for q, a in faq %}
+      <details{% if loop.first %} open{% endif %}>
+        <summary>{{ q }}</summary>
+        <p>{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% set faq_ld = [] %}
+{% for q in faq %}{% set _ = faq_ld.append({"@type":"Question","name":q[0],"acceptedAnswer":{"@type":"Answer","text":q[1]}}) %}{% endfor %}
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@graph":[
+ {"@type":"TechArticle","@id":canonical ~ "#article","headline":h1,"inLanguage":lang,"datePublished":"2026-12-30","dateModified":"2026-12-30","url":canonical,"author":{"@type":"Organization","name":"Pay With Prompt","url":"https://paywithprompt.com/"}},
+ {"@type":"FAQPage","@id":canonical ~ "#faq","inLanguage":lang,"mainEntity":faq_ld}
+]} | tojson }}</script>
+{% endblock %}

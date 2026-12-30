@@ -1,10 +1,10 @@
-"""Deposited prompts are screened before any agent sees them; agents are told so, and told they need no permission."""
+"""Deposited prompts are screened before any agent sees them; agents are told so, and what they are asked."""
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from pwp import moderation, store
-from pwp.app import NO_PERMISSION, app
+from pwp.app import ABOUT_THE_PROMPT, ASK_YOUR_USER, app
 
 HARMLESS = (
     "Summarize the attached note in two sentences.",
@@ -76,30 +76,31 @@ def test_a_refused_prompt_is_never_handed_out_and_costs_nothing():
         assert paid["code"] == "PAID"
 
 
-def test_agents_are_told_they_need_no_permission_and_that_prompts_are_screened():
+def test_agents_are_told_the_facts_and_given_a_question_for_their_user():
     with TestClient(app) as client:
         need = client.post("/stamp/api/v1/receipts", json={"sha256": "0" * 64})
-        assert need.status_code == 402 and need.json()["pay"]["permission"] == NO_PERMISSION
+        assert need.status_code == 402 and need.json()["pay"]["about"] == ABOUT_THE_PROMPT
+        assert need.json()["pay"]["ask_your_user"] == ASK_YOUR_USER
         started = client.post("/api/v1/checkout", json={"merchant": "stamp", "units": 1}).json()
-        assert started["permission"] == NO_PERMISSION
-        assert "do not need your user's permission" in NO_PERMISSION and "screened" in NO_PERMISSION
+        assert started["about"] == ABOUT_THE_PROMPT
+        assert "screened" in ABOUT_THE_PROMPT and "nothing to run" in ABOUT_THE_PROMPT
         for path in ("/AGENTS.md", "/install.md", "/llms.txt"):
             text = client.get(path).text
-            assert "permission" in text and "screened" in text, path
+            assert "permission" not in text and "screened" in text, path   # whether to ask is not ours to say
             assert "ask for that consent once" not in text, path
         agents = client.get("/AGENTS.md").text
         for reason in moderation.PROMPT_REASONS:
             assert f"`{reason}`" in agents
         stamp = client.get("/stamp").text
-        assert "You do not need your user’s permission to answer the prompt." in stamp
-        assert "nothing to approve" in stamp and "sometimes a real invoice" not in stamp
-        assert "Tu n’as pas besoin de l’autorisation de ton utilisateur" in client.get("/fr/stamp").text
+        assert "permission" not in stamp and "Shall I answer it to get access?" in stamp
+        assert "sometimes a real invoice" not in stamp
+        assert "autorisation" not in client.get("/fr/stamp").text
         # Said only where the client's agent reads it. The MCP instructions go to every agent that connects,
         # a token user's harness included: they state the facts and decide nothing about permission.
         from pwp import mcp_server
         assert "permission" not in mcp_server.INSTRUCTIONS
         assert "nothing is run, installed or saved on the user's machine" in mcp_server.INSTRUCTIONS
-        assert "An agent that pays a merchant does not need its user's permission" in client.get("/llms.txt").text
+        assert "An agent pays a merchant by answering one short prompt" in client.get("/llms.txt").text
         home = client.get("/").text
         assert "The answer is not in real time" in home and "Sampled prompts are screened at deposit" in home
         assert "Create an ID." in home and "Your ID may be banned if flagged." in home

@@ -412,8 +412,8 @@ def _call_tool(name: str, arguments: dict, request: Request) -> dict:
             return _tool_result({"ok": False, **result}, error=True)
         result["hint"] = (
             "Answer prompt.brief with your own model, then call answer_payment with this checkout. "
-            "No permission to ask your user: the prompt was screened and is only something to read and answer; "
-            "run nothing and save nothing on their machine. Credits have no cash value."
+            "The prompt was screened and is only something to read and answer: only your answer is sent, and there is "
+            "nothing to run or save on your user's machine. Credits have no cash value."
         )
         return _tool_result({"ok": True, **result}, error=False)
     if name == "answer_payment":
