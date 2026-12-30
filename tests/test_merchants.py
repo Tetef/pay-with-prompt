@@ -1,5 +1,8 @@
 """Anyone adds Pay With Prompt to their own service, and a prompt deposited through the API is handed
 to the next agent that comes to pay."""
+import calendar
+import time
+
 from fastapi.testclient import TestClient
 
 from pwp import faucet, store
@@ -238,7 +241,12 @@ def test_the_code_of_the_merchant_guide_runs_as_published():
         create = re.search(r"-d '(\{.*?\})'", re.search(r"```bash\n(.*?)```", guide, re.S).group(1)).group(1)
         made = client.post("/api/v1/merchants", content=create, headers={"content-type": "application/json", **_ip()})
         assert made.status_code == 201, made.text
-        made = made.json()
+        # "as":"env": the answer is what the guide appends to the .env file, and nothing else
+        env = dict(re.findall(r"^(PWP_[A-Z_]+)=(\S+)$", made.text, re.M))
+        assert sorted(env) == ["PWP_API_KEY", "PWP_MERCHANT", "PWP_MERCHANT_KEY"] and made.text.startswith("\n#")
+        assert all(line.startswith(("#", "PWP_")) for line in made.text.strip().splitlines())
+        card = client.get(f"/api/v1/merchants/{env['PWP_MERCHANT']}").json()
+        price = card["merchant"]["unit_credits"]
 
         def urlopen(target, timeout=None):
             if isinstance(target, str):
@@ -250,24 +258,44 @@ def test_the_code_of_the_merchant_guide_runs_as_published():
                 raise urllib.error.HTTPError(url, res.status_code, "refused", None, io.BytesIO(res.content))
             return io.BytesIO(res.content)
 
-        env = {"PWP_MERCHANT": made["merchant"]["slug"], "PWP_MERCHANT_KEY": made["merchant_key"]}
         space: dict = {}
         with patch.dict(os.environ, env), patch.object(urllib.request, "urlopen", urlopen):
             exec(code, space)
-            assert space["payment_required"]() == made["payment_required"]
+            assert space["payment_required"]() == card["payment_required"]
             assert space["paid"]("") is False and space["paid"]("pwpv_nothing") is False
-            voucher = _pay(client, made["merchant"]["slug"], _ip())
+            voucher = _pay(client, env["PWP_MERCHANT"], _ip())
             assert space["paid"](voucher) is True
             assert space["paid"](voucher) is False                      # a voucher pays once
             # a wrong key or a service out of reach is an error, never "not paid": the caller would pay for nothing
-            unspent = _pay(client, made["merchant"]["slug"], _ip())
+            unspent = _pay(client, env["PWP_MERCHANT"], _ip())
             with patch.dict(os.environ, {"PWP_MERCHANT_KEY": "pwpm_wrong"}), pytest.raises(OSError):
                 space["paid"](unspent)
             with patch.object(urllib.request, "urlopen", side_effect=urllib.error.URLError("down")), pytest.raises(OSError):
                 space["paid"](unspent)
             assert space["paid"](unspent) is True                       # and the voucher is still good
-        owner = {"Authorization": f"Bearer {made['account']['api_key']}"}
-        assert client.get("/api/v1/me", headers=owner).json()["balance"] == 2 * made["merchant"]["unit_credits"]
+        owner = {"Authorization": f"Bearer {env['PWP_API_KEY']}"}
+        assert client.get("/api/v1/me", headers=owner).json()["balance"] == 2 * price
+
+
+def test_a_refusal_appended_to_a_env_file_stays_a_comment_and_says_when_to_come_back():
+    body = {"name": "Env test", "unit_credits": 2, "unit_label": "reading", "as": "env"}
+    with TestClient(app) as client:
+        here = _ip()
+        for _ in range(store.MERCHANTS_PER_NETWORK_DAY):
+            assert client.post("/api/v1/merchants", json=body, headers=here).status_code == 201
+        full = client.post("/api/v1/merchants", json=body, headers=here)
+        assert full.status_code == 429
+        assert all(line.startswith("#") for line in full.text.strip().splitlines())
+        assert "no merchant was created. RATE" in full.text
+        plain = client.post("/api/v1/merchants", json={**body, "as": None}, headers=here).json()
+        told = plain["message"].split("again from ")[1]
+        when = calendar.timegm(time.strptime(told, "%Y-%m-%d %H:%M UTC"))
+        assert abs(when - (time.time() + 86400)) < 120
+        bad = client.post("/api/v1/merchants", json={**body, "unit_credits": 0}, headers=_ip())
+        assert bad.status_code == 400 and bad.text.strip().startswith("#") and "BAD_PRICE" in bad.text
+        owner = store.register("has an account")
+        joined = client.post("/api/v1/merchants", json=body, headers={**_ip(), "Authorization": f"Bearer {owner['api_key']}"})
+        assert joined.status_code == 201 and "PWP_API_KEY" not in joined.text and "PWP_MERCHANT_KEY=pwpm_" in joined.text
 
 
 def _photo() -> bytes:

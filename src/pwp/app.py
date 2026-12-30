@@ -967,8 +967,21 @@ _MERCHANT_FAIL = {
     "BAD_URL": (400, "url is optional; when given it must start with https:// or http://"),
     "BLOCKED": (422, "this name was refused by the filter"),
     "LIMIT": (409, f"this account already has {store.MERCHANTS_PER_OWNER} merchants"),
-    "RATE": (429, "too many merchants created from this network today"),
+    "RATE": (429, f"this network created {store.MERCHANTS_PER_NETWORK_DAY} merchants in the last 24 hours, the most it can"),
 }
+
+
+def _env_text(merchant: dict, merchant_key: str, account: dict | None) -> str:
+    """The three values as lines of a .env file: the keys go to the file, not through the agent's conversation."""
+    lines = [
+        f"# Pay With Prompt: {merchant['name']}, {merchant['unit_credits']} credit(s) for one {merchant['unit_label']}",
+        f"PWP_MERCHANT={merchant['slug']}",
+        f"PWP_MERCHANT_KEY={merchant_key}",
+    ]
+    if account:
+        lines.append(f"PWP_API_KEY={account['api_key']}")
+        lines.append(f"# For a person only, to set spending caps: {account['human_key']}")
+    return "\n" + "\n".join(lines) + "\n"  # the first line break: a .env file may not end with one
 
 
 @app.post("/api/v1/merchants")
@@ -980,32 +993,44 @@ async def merchants_create(request: Request):
         return _fail("BAD_JSON", "JSON body required", 400)
     if not isinstance(data, dict):
         return _fail("BAD_JSON", "JSON object required", 400)
+    as_env = data.get("as") == "env"
+
+    def refuse(code: str, status: int, message: str):
+        # A refusal appended to a .env file must stay a comment there.
+        if as_env:
+            return PlainTextResponse(f"\n# Pay With Prompt: no merchant was created. {code}: {message}\n", status_code=status)
+        return _fail(code, message, status)
+
     fields = store.merchant_fields(data.get("name"), data.get("unit_credits"), data.get("unit_label"), data.get("url"))
     owner = None
     token = _bearer(request)
     if token:
         row = store.agent_from_key(token)
         if row is None:
-            return _fail("BAD_KEY", "this agent key is unknown; send none to get a new account with the merchant", 401)
+            return refuse("BAD_KEY", 401, "this agent key is unknown; send none to get a new account with the merchant")
         owner = row["id"]
     ip = _client_ip(request)
     code = fields["code"] if fields["code"] != "OK" else store.merchant_room(owner, ip)
     if code:
         status, message = _MERCHANT_FAIL[code]
-        return _fail(code, message, status)
+        if code == "RATE":
+            message += time.strftime("; it can again from %Y-%m-%d %H:%M UTC", time.gmtime(store.merchant_room_again(ip)))
+        return refuse(code, status, message)
     account = None
     if owner is None:
         if ip and not store.register_allowed(ip):
-            return _fail("RATE", "too many registrations from this network", 429)
+            return refuse("RATE", 429, "too many registrations from this network: wait a minute")
         made = store.register(f"merchant {fields['name']}", created_ip=ip or None)
         owner = made["agent_id"]
         account = {"agent_id": made["agent_id"], "api_key": made["api_key"], "human_key": made["human_key"]}
     created = store.create_merchant(owner, fields, ip)
     if created["code"] != "CREATED":
         status, message = _MERCHANT_FAIL[created["code"]]
-        return _fail(created["code"], message, status)
+        return refuse(created["code"], status, message)
     site = siteconf.canonical()
     merchant = store.get_merchant(created["slug"])
+    if as_env:
+        return PlainTextResponse(_env_text(merchant, created["merchant_key"], account), status_code=201)
     body = {
         "ok": True,
         "merchant": merchant,

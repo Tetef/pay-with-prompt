@@ -1366,6 +1366,20 @@ def merchant_room(owner_id: str | None, ip: str) -> str | None:
     return None
 
 
+def merchant_room_again(ip: str) -> int:
+    """When this network may create a merchant again (epoch): 24 hours after the oldest of its last share."""
+    with _lock:
+        c = _conn()
+        try:
+            row = c.execute(
+                "SELECT ts FROM merchants WHERE created_ip=? ORDER BY ts DESC LIMIT 1 OFFSET ?",
+                (ip, MERCHANTS_PER_NETWORK_DAY - 1),
+            ).fetchone()
+        finally:
+            c.close()
+    return (int(row["ts"]) if row else int(time.time()) - 86400) + 86400
+
+
 def create_merchant(owner_id: str, fields: dict, ip: str = "") -> dict:
     """A merchant for somebody's own service. Its key is shown once; vouchers verified with it credit the owner."""
     plain = unicodedata.normalize("NFKD", fields["name"]).encode("ascii", "ignore").decode("ascii").lower()

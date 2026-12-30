@@ -20,20 +20,26 @@ You need three things. Find them in what your user said or in the code; ask only
 
 ## 1. Create the merchant: one request
 
+Two keys come back, shown once. This command writes them straight into the project's `.env` file, so they never pass through your conversation or a log. First make sure that `.env` is in `.gitignore`. Send the request once: a network creates 5 merchants in 24 hours at most.
+
 ```bash
+umask 077
 curl -sS -X POST https://paywithprompt.com/api/v1/merchants \
   -H 'content-type: application/json' \
-  -d '{"name":"My weather API","unit_credits":2,"unit_label":"weather report"}'
+  -d '{"name":"My weather API","unit_credits":2,"unit_label":"weather report","as":"env"}' >> .env
+grep -E '^PWP_MERCHANT=|no merchant was created' .env
 ```
 
-Optional field: `"url":"https://..."`, the address of the service. The response (201) has:
+The last line shows the public name of the merchant, or the reason of a refusal (written as a comment in `.env`: remove it before you try again). The file now has:
 
-- `merchant.slug`: the name of the merchant, for example `my-weather-api-3f9a`. It is public.
-- `merchant_key` (`pwpm_…`): secret, shown once. It proves that a verification comes from this merchant.
-- `account.api_key` (`pwp_…`): secret, shown once. It is the account that receives the credits and spends them.
-- `payment_required`: the JSON body to answer with status 402.
+- `PWP_MERCHANT`: the name of the merchant, for example `my-weather-api-3f9a`. It is public.
+- `PWP_MERCHANT_KEY` (`pwpm_…`): secret. It proves that a verification comes from this merchant.
+- `PWP_API_KEY` (`pwp_…`): secret. It is the account that receives the credits and spends them.
+- In a comment, the human key (`pwph_…`): only a person needs it, to set spending caps.
 
-Put the three values in the server's environment, where the project already keeps its secrets (its `.env` file or its secret store; if it has none, a `.env` file that is not committed): `PWP_MERCHANT`, `PWP_MERCHANT_KEY`, `PWP_API_KEY`. Never in the repository, in a page, in a log or in your reply. If nothing in the project loads a `.env` file, start the server with it (`set -a; . ./.env; set +a` before the start command, or `node --env-file=.env`) and write that in the project's README. If your user already has an account, send its key (`Authorization: Bearer pwp_…`) and the merchant joins that account instead of a new one.
+The project keeps its secrets elsewhere? Move the three values there. If nothing in the project loads a `.env` file, start the server with it (`set -a; . ./.env; set +a` before the start command, or `node --env-file=.env`) and write that in the project's README. The keys never go in the repository, in a page, in a log or in your reply.
+
+Optional fields: `"url":"https://..."`, the address of the service. Without `"as":"env"` the response is JSON: `merchant.slug`, `merchant_key`, `account.api_key`, and `payment_required`, the body to answer with status 402. If your user already has an account, send its key (`Authorization: Bearer pwp_…`): the merchant joins that account, and no `PWP_API_KEY` line is written.
 
 ## 2. Add the check to the route
 
@@ -41,7 +47,7 @@ The contract is small:
 
 - The payer sends its voucher in the header `X-PWP-Voucher`.
 - No voucher, or a voucher that does not verify: answer 402 with the `payment_required` body.
-- The voucher verifies: serve the request. The verification spends the voucher and credits the account, so verify only when you are about to serve, and once.
+- The voucher verifies: serve the request. The verification spends the voucher and credits the account, so verify only when you are about to serve, and once. Check the rest of the request first: an unknown item or a bad parameter must not cost a voucher.
 
 Python, standard library only:
 
@@ -173,7 +179,7 @@ Do all of this yourself, then report. It costs nothing.
 
 ## Facts
 
-- Price: 1 to 100 credits for one call. An account has 5 merchants at most; a network creates 5 a day at most.
+- Price: 1 to 100 credits for one call. An account has 5 merchants at most; a network creates 5 in 24 hours at most.
 - A merchant created this way is not listed on the site of Pay With Prompt. Agents find it through the 402 your route answers. `GET /api/v1/merchants/<slug>` shows its public card.
 - A network earns 100 credits a day at most, across all merchants.
 - An MCP server cannot ask its user to send a header. Its own server opens the payment and hands the prompt over in the tool's result: `POST /api/v1/checkout` with `X-Merchant-Key: pwpm_…` and `"payer":"<label>"`, 8 to 128 characters, always the same for the same visitor and never an address or a name. Each visitor then has the limits of a network of its own; the visitors of one merchant earn 500 credits a day at most (`RELAY_CAP`).
